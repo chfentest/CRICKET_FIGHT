@@ -2,14 +2,24 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>開牙！江湖蟀王 — 20隻漫畫選手體感對決</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>開牙！江湖蟀王</title>
 
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans TC for bold comic typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <!-- Tone.js for procedural sound synthesis (chirps, grass ASMR, whistle, clash) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- MediaPipe Hands for optional real-time webcam hand tracking -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 
   <style>
@@ -25,12 +35,15 @@
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    input, textarea {
-      user-select: text;
-      -webkit-user-select: text;
+    html, body {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior: none;
     }
 
     body {
@@ -42,14 +55,27 @@
       background-size: 22px 22px;
       background-position: 0 0, 11px 11px;
       color: var(--ink);
+      min-height: 100dvh;
       overflow-x: hidden;
-      min-height: 100vh;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
+    /* Strict single-page no-scroll lock on iPad (landscape/portrait), tablet, and desktop */
+    @media (min-width: 700px), (orientation: landscape) {
+      html, body {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+      }
+    }
+
+    /* Manga Hard Border & Shadow */
     .comic-box {
-      border: 3.5px solid var(--ink);
-      box-shadow: 5px 5px 0px var(--ink);
-      border-radius: 16px;
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      border-radius: 14px;
     }
 
     .comic-box-sm {
@@ -58,21 +84,23 @@
       border-radius: 12px;
     }
 
+    /* Tactile Manga Buttons */
     .comic-btn {
-      border: 3px solid var(--ink);
-      box-shadow: 0 4px 0 var(--ink);
-      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      border-radius: 12px;
       font-weight: 900;
       transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .comic-btn:hover {
       filter: brightness(1.05);
       transform: translateY(-1px);
-      box-shadow: 0 5px 0 var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
     }
     .comic-btn:active {
-      transform: translateY(3px);
+      transform: translateY(2px);
       box-shadow: 0 1px 0 var(--ink);
     }
     .comic-btn:disabled {
@@ -81,19 +109,20 @@
       transform: none;
     }
 
+    /* Halftone Pattern Overlay */
     .halftone-bg {
-      background-image: radial-gradient(rgba(0,0,0,0.14) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(0,0,0,0.12) 1px, transparent 1px);
       background-size: 8px 8px;
     }
 
+    /* Responsive Arena Canvas (exact size fitted dynamically by JS fitArena()) */
     #arena-wrapper {
       position: relative;
-      width: 100%;
-      max-width: 1040px;
-      aspect-ratio: 16 / 10;
-      min-height: 380px;
+      width: 840px;
+      height: 525px;
       background: #1d1f27;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     #gameCanvas {
@@ -101,31 +130,29 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+      cursor: pointer;
     }
 
-    /* Keep webcam video renderable so Safari/Chrome decode frames cleanly */
-    #webcamVideo {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 1px;
-      height: 1px;
-      opacity: 0.001;
-      pointer-events: none;
-      z-index: -1;
+    /* Smooth internal scrolling for card list / rules modal on iPad without moving page */
+    .inner-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
 
+    /* Animations */
     @keyframes popIn {
-      0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
-      75% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+      0% { transform: scale(0.84) rotate(-2deg); opacity: 0; }
+      75% { transform: scale(1.03) rotate(0.5deg); opacity: 1; }
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
     .animate-pop {
-      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes stampSlam {
-      0% { transform: scale(2.8) rotate(-18deg); opacity: 0; }
+      0% { transform: scale(2.6) rotate(-18deg); opacity: 0; }
       65% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
       100% { transform: scale(1) rotate(-10deg); opacity: 1; }
     }
@@ -135,324 +162,295 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Extra compact tuning on short landscape screens (e.g., iPad Safari with toolbars or phone landscape) */
+    @media (max-height: 700px) and (orientation: landscape) {
+      .compact-hide { display: none !important; }
+    }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between px-2 sm:px-4 py-3 gap-3">
+<body class="w-full flex flex-col items-center justify-between px-2 py-1.5 gap-1.5">
 
-  <!-- ================= TOP HEADER BAR ================= -->
-  <header class="w-full max-w-[1040px] flex flex-wrap items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-3 sm:px-5 py-2.5">
-    <div class="flex items-center gap-2.5">
-      <div class="w-10 h-10 rounded-xl bg-[#e63946] border-2 border-[#171717] flex items-center justify-center text-white text-xl font-black shadow-[2px_2px_0_#171717] -rotate-3">
+  <!-- ================= COMPACT SINGLE-ROW HEADER BAR ================= -->
+  <header class="shrink-0 w-full max-w-[1280px] flex items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-2.5 sm:px-3.5 py-1.5 overflow-x-auto no-scrollbar">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-[#e63946] border-2 border-[#171717] flex items-center justify-center text-white text-base font-black shadow-[2px_2px_0_#171717] -rotate-3 shrink-0">
         蟀
       </div>
-      <div>
-        <h1 class="text-lg sm:text-xl font-black tracking-tight leading-none text-[#171717]">
-          開牙！江湖蟀王
-          <span class="hidden sm:inline-block ml-1.5 text-xs bg-[#f4a261] border-2 border-[#171717] px-2 py-0.5 rounded-full align-middle">20隻選手定版</span>
-        </h1>
-        <p class="text-[11px] sm:text-xs font-bold text-stone-600 mt-0.5">無戰力相蟲 × 捏指撩草 × 禁手紅線抓包</p>
+      <div class="leading-none">
+        <div class="flex items-center gap-1.5 whitespace-nowrap">
+          <h1 class="text-sm sm:text-base font-black tracking-tight text-[#171717]">
+            開牙！江湖蟀王
+          </h1>
+          <span class="text-[10px] font-black bg-[#fbbf24] border-2 border-[#171717] px-1.5 py-0.5 rounded-full">
+            iPad橫放免捲動版
+          </span>
+        </div>
+        <p class="compact-hide text-[10px] font-bold text-stone-600 mt-0.5 whitespace-nowrap">
+          無戰力相蟲 × 滑鼠／多點觸控 × 視訊體感可選
+        </p>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-      <button id="btnToggleCam" class="comic-btn bg-[#2a9d8f] text-white text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5">
-        <span id="camStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 border border-black"></span>
-        <span id="camBtnLabel">開啟視訊體感</span>
+    <!-- Single-row Quick Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnToggleCam" class="comic-btn bg-[#2a9d8f] text-white text-[11px] sm:text-xs px-2.5 py-1.5 flex items-center gap-1 whitespace-nowrap">
+        <span id="camStatusDot" class="w-2 h-2 rounded-full bg-amber-300 border border-black shrink-0"></span>
+        <span id="camBtnLabel">視訊體感</span>
       </button>
 
-      <button id="btnTogglePlayers" class="comic-btn bg-[#fbbf24] text-[#171717] text-xs sm:text-sm px-2.5 sm:px-3 py-1.5">
+      <button id="btnSensitivity" class="comic-btn bg-[#dbeafe] text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap" title="調整滑鼠與體感防抖手感">
+        🎛️ 手感：穩重
+      </button>
+
+      <button id="btnTogglePlayers" class="comic-btn bg-[#fbbf24] text-[#171717] text-[11px] sm:text-xs px-2.5 py-1.5 whitespace-nowrap">
         模式：1P vs AI
       </button>
 
-      <button id="btnShowLeaderboard" class="comic-btn bg-[#fde047] text-[#171717] text-xs sm:text-sm px-2.5 sm:px-3 py-1.5">
-        🏆 江湖榜
+      <button id="btnToggleSound" class="comic-btn bg-white text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap" title="開關音效">
+        🔊 音效
       </button>
 
-      <button id="btnToggleSound" class="comic-btn bg-white text-[#171717] text-xs sm:text-sm px-2.5 py-1.5">
-        🔊 音效開
-      </button>
-
-      <button id="btnShowGuide" class="comic-btn bg-[#e9d5ff] text-[#171717] text-xs sm:text-sm px-2.5 py-1.5">
+      <button id="btnShowGuide" class="comic-btn bg-[#e9d5ff] text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap">
         📖 規則
       </button>
     </div>
   </header>
 
-  <!-- ================= MAIN GAME STAGE ================= -->
-  <main id="arena-wrapper" class="comic-box">
-    <video id="webcamVideo" playsinline autoplay muted></video>
-    <canvas id="gameCanvas"></canvas>
+  <!-- ================= FLEXIBLE STAGE SLOT (AUTO-FITS 16:10 WITH ZERO SCROLL) ================= -->
+  <div id="stageSlot" class="flex-1 min-h-0 w-full max-w-[1280px] flex items-center justify-center overflow-hidden">
+    <main id="arena-wrapper" class="comic-box">
+      <!-- Hidden video element for optional Webcam MediaPipe processing -->
+      <video id="webcamVideo" playsinline autoplay muted class="hidden"></video>
 
-    <!-- Toast Notification -->
-    <div id="toastBox" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-50 hidden">
-      <div id="toastContent" class="comic-box-sm bg-[#171717] text-[#fff9eb] font-black text-xs sm:text-sm px-4 py-2 whitespace-nowrap">
-        系統訊息
-      </div>
-    </div>
+      <!-- Primary Interactive Canvas -->
+      <canvas id="gameCanvas"></canvas>
 
-    <!-- ========== OVERLAY 1: TITLE MENU (CLEAN PUBLIC RELEASE UI) ========== -->
-    <section id="overlayMenu" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-3 sm:p-5 bg-[#171717]/80 backdrop-blur-[2px] overflow-y-auto no-scrollbar">
-      <div class="w-full max-w-2xl bg-[#fff9eb] comic-box p-4 sm:p-6 text-center animate-pop halftone-bg">
-        <div class="inline-block bg-[#e63946] text-white font-black text-xs px-3 py-1 rounded-full border-2 border-[#171717] mb-1.5 -rotate-1">
-          台灣壓克力鬥盒 × 20 隻固定漫畫選手
-        </div>
-        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-[#171717] mb-2">
-          開牙！江湖蟀王
-        </h2>
-
-        <!-- Live 5-Champion Preview -->
-        <div class="w-full bg-[#f7ecda] border-2 border-[#2b1d14] rounded-xl p-1.5 mb-3">
-          <canvas id="menuShowcaseCanvas" class="w-full h-20 sm:h-24 block"></canvas>
-          <div class="text-[10px] sm:text-xs font-black text-[#7c2d12] mt-0.5">
-            🏆 固定收錄 20 隻漫畫選手：鋼甲將軍・金鈴歌王・綠林刺客・花斑虎・赤小將・雷神電角…
-          </div>
-        </div>
-
-        <!-- Player Nicknames for Leaderboard -->
-        <div class="grid grid-cols-2 gap-2 mb-3.5 text-left">
-          <div class="bg-white border-2 border-[#171717] rounded-xl px-2.5 py-1.5">
-            <label for="inputP1Name" class="block text-[10px] font-black text-[#e63946]">P1 江湖稱號（登錄排行榜）</label>
-            <input id="inputP1Name" type="text" maxlength="16" placeholder="例如：花壇阿明" class="w-full text-xs sm:text-sm font-black outline-none bg-transparent text-[#171717]" />
-          </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl px-2.5 py-1.5">
-            <label for="inputP2Name" class="block text-[10px] font-black text-[#2a9d8f]">P2 稱號（2P 模式用）</label>
-            <input id="inputP2Name" type="text" maxlength="16" placeholder="例如：彰化阿強" class="w-full text-xs sm:text-sm font-black outline-none bg-transparent text-[#171717]" />
-          </div>
-        </div>
-
-        <!-- Primary Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
-          <button id="btnStartWebcam" class="comic-btn bg-[#e63946] text-white px-4 py-3 text-sm sm:text-base flex-1">
-            📷 開啟視訊鏡頭開戰
-          </button>
-          <button id="btnStartMouse" class="comic-btn bg-[#fbbf24] text-[#171717] px-4 py-3 text-sm sm:text-base flex-1">
-            🖱️ 滑鼠／觸控直接開戰
-          </button>
-        </div>
-
-        <!-- Hidden Admin Toolbar (ONLY visible when opened with ?admin=1 on GAS) -->
-        <div id="adminMenuBar" class="hidden flex-wrap items-center justify-center gap-2 mt-3 pt-2.5 border-t border-dashed border-stone-400">
-          <a id="linkAdminDownload" href="#" target="_blank" rel="noopener noreferrer" class="comic-btn bg-[#fed7aa] text-[#171717] px-3 py-1 text-xs inline-block">
-            📦 下載清爽版 index.html
-          </a>
-          <a id="linkAdminSheetDiag" href="#" target="_blank" rel="noopener noreferrer" class="comic-btn bg-[#d1fae5] text-[#065f46] px-3 py-1 text-xs inline-block">
-            📄 試算表診斷頁
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== OVERLAY 2: CRICKET DRAFT ("相蟲選秀" - NO STATS!) ========== -->
-    <section id="overlaySelect" class="hidden absolute inset-0 z-20 flex flex-col p-2.5 sm:p-3.5 bg-[#fff9eb]/95 overflow-y-auto no-scrollbar">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div>
-          <span id="selectTurnBadge" class="inline-block bg-[#e63946] text-white font-black text-xs px-2.5 py-0.5 rounded-full border-2 border-[#171717]">
-            P1 相蟲挑將
-          </span>
-          <h2 class="text-base sm:text-xl font-black text-[#171717] inline-block ml-1.5 align-middle">
-            看相挑蟋蟀（20 隻漫畫造型・無戰力！）
-          </h2>
-        </div>
-        <div class="text-[11px] font-bold text-stone-600 bg-amber-100 border-2 border-[#171717] rounded-lg px-2 py-0.5">
-          🔍 點擊放大端詳大顎、雙翅與尾巴（小心混入雌蟲）
+      <!-- Floating Toast Notification (Replaces alert()) -->
+      <div id="toastBox" class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-40 hidden max-w-[92%]">
+        <div id="toastContent" class="comic-box-sm bg-[#171717] text-[#fff9eb] font-black text-xs sm:text-sm px-3.5 py-1.5 text-center truncate">
+          系統訊息
         </div>
       </div>
 
-      <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2.5 min-h-0">
-        <div id="cricketGrid" class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2 content-start max-h-[280px] md:max-h-[460px] overflow-y-auto pr-1"></div>
-
-        <div class="md:col-span-5 bg-[#fdf8ea] comic-box-sm p-3 flex flex-col justify-between overflow-y-auto no-scrollbar">
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-black bg-[#2b1d14] text-[#fef3c7] px-2 py-0.5 rounded-md">🔍 動態放大鏡相蟲</span>
-              <span id="loupeWeightTag" class="text-[11px] font-black text-[#2a9d8f]">鐵甲中量組</span>
-            </div>
-
-            <div class="w-full h-40 sm:h-48 rounded-xl border-2 border-[#2b1d14] bg-[#f6ebd4] relative overflow-hidden mb-2">
-              <canvas id="loupeCanvas" class="w-full h-full block"></canvas>
-              <div id="loupeSpeciesTag" class="absolute top-1.5 left-1.5 text-[10px] font-black bg-[#fff9eb]/95 border border-[#2b1d14] text-[#5c3a21] px-2 py-0.5 rounded-md">油葫蘆／黑蟋蟀</div>
-              <div id="loupeArchetypeTag" class="absolute top-1.5 right-1.5 text-[10px] font-black bg-[#e63946] text-white border border-[#2b1d14] px-1.5 py-0.5 rounded-md">重裝格鬥型</div>
-              <div class="absolute bottom-1 right-2 text-[9px] font-black text-stone-500">無星等戰力・純憑眼力</div>
-            </div>
-
-            <h3 id="loupeName" class="text-base sm:text-lg font-black text-[#171717] truncate">請選擇一隻蟋蟀</h3>
-            <p id="loupeVisualClue" class="text-xs font-bold text-[#e63946] mt-1 leading-snug">外觀筆記：—</p>
-            <p id="loupeRumor" class="text-xs font-bold text-stone-700 bg-[#fff9eb] border border-dashed border-stone-400 rounded-lg p-2 mt-1.5 leading-snug">
-              江湖傳聞：將游標移至左側小盒，仔細觀察牠的牙口、翅膀紋路與尾端細節！
-            </p>
+      <!-- ========== OVERLAY 1: START / TITLE MENU (NO-SCROLL FIT) ========== -->
+      <section id="overlayMenu" class="absolute inset-0 z-20 flex items-center justify-center p-2.5 sm:p-4 bg-[#171717]/80 backdrop-blur-[2px] overflow-hidden">
+        <div class="w-full max-w-2xl max-h-full bg-[#fff9eb] comic-box p-3 sm:p-5 text-center animate-pop halftone-bg flex flex-col justify-center gap-2 sm:gap-2.5">
+          <div class="flex flex-col items-center">
+            <span class="inline-block bg-[#e63946] text-white font-black text-[11px] px-2.5 py-0.5 rounded-full border-2 border-[#171717] mb-1 -rotate-1">
+              彰化縣平和國小游於藝鳴蟲展-選手村
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-[#171717] leading-tight">
+              開牙！江湖蟀王
+            </h2>
           </div>
 
-          <button id="btnConfirmCricket" disabled class="comic-btn bg-[#e63946] text-white w-full py-2.5 text-sm sm:text-base mt-3">
-            就決定派這隻上場！
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== OVERLAY 3: FOUL SNAPSHOT POPUP ========== -->
-    <section id="overlayFoul" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/65">
-      <div class="relative bg-[#fff9eb] comic-box p-4 max-w-md w-full text-center animate-pop">
-        <div class="relative rounded-xl overflow-hidden border-[3px] border-[#171717] bg-black aspect-video mb-3">
-          <canvas id="foulSnapCanvas" class="w-full h-full block"></canvas>
-          <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div class="animate-stamp border-4 border-[#e63946] text-[#e63946] bg-[#fff9eb]/90 font-black text-2xl sm:text-3xl px-4 py-1.5 rounded-lg shadow-lg">
-              干擾犯規警告！
+          <!-- Live 5-Champion Visual Preview Strip -->
+          <div class="w-full bg-[#f7ecda] border-2 border-[#2b1d14] rounded-xl p-1 sm:p-1.5">
+            <canvas id="menuShowcaseCanvas" class="w-full h-16 sm:h-20 block object-contain"></canvas>
+            <div class="text-[10px] sm:text-xs font-black text-[#7c2d12] truncate">
+              🏆 鋼甲將軍・金鈴歌王・綠林刺客・花斑虎・赤小將・雷神電角… 20 隻全收錄
             </div>
           </div>
-        </div>
-        <p id="foulReasonText" class="font-black text-base sm:text-lg text-[#171717]">抓到了！交戰期間禁止手部進入壓克力盒紅區！</p>
-        <p id="foulCountText" class="text-xs font-bold text-[#e63946] mt-1">累計犯規 1 / 2 次</p>
-      </div>
-    </section>
 
-    <!-- ========== OVERLAY 4: VICTORY POSTER ========== -->
-    <section id="overlayResult" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/75 overflow-y-auto no-scrollbar">
-      <div class="bg-[#fff9eb] comic-box p-4 sm:p-5 max-w-2xl w-full animate-pop flex flex-col items-center">
-        <div class="w-full flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#171717] pb-2 mb-2.5">
-          <span class="font-black text-xs sm:text-sm bg-[#171717] text-white px-2.5 py-0.5 rounded">江湖特報・壓克力擂台號外</span>
-          <span id="resultSubtitle" class="font-black text-xs sm:text-sm text-[#e63946]">三戰兩勝結算</span>
-        </div>
-
-        <div id="cloudSaveStatus" class="hidden w-full text-center text-xs font-black bg-emerald-50 border-2 border-emerald-500 text-emerald-900 rounded-xl px-3 py-1.5 mb-2.5">
-          🏆 正在登錄江湖榜…
-        </div>
-
-        <div class="w-full rounded-xl overflow-hidden border-[3px] border-[#171717] bg-white mb-3 shadow-md">
-          <canvas id="posterCanvas" class="w-full h-auto block"></canvas>
-        </div>
-
-        <div class="flex flex-wrap gap-2.5 w-full justify-center">
-          <button id="btnDownloadPoster" class="comic-btn bg-[#2a9d8f] text-white px-4 py-2 text-xs sm:text-sm flex-1 sm:flex-none">
-            📸 下載戰報海報
-          </button>
-          <button id="btnOpenBoardFromResult" class="comic-btn bg-[#fde047] text-[#171717] px-4 py-2 text-xs sm:text-sm flex-1 sm:flex-none">
-            🏆 查看江湖榜
-          </button>
-          <button id="btnRematch" class="comic-btn bg-[#e63946] text-white px-4 py-2 text-xs sm:text-sm flex-1 sm:flex-none">
-            🔥 再戰一局
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== OVERLAY 5: LEADERBOARD MODAL (CLEAN PLAYER VIEW) ========== -->
-    <section id="overlayLeaderboard" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/75">
-      <div class="bg-[#fff9eb] comic-box p-4 sm:p-5 max-w-2xl w-full max-h-[92%] flex flex-col animate-pop">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#171717] pb-2 mb-2.5">
-          <h3 class="text-lg sm:text-xl font-black">🏆 江湖蟀王排行榜</h3>
-          <div class="flex items-center gap-1.5">
-            <button id="btnTestCloudWrite" class="hidden comic-btn bg-[#34d399] text-[#171717] px-2.5 py-1 text-xs">🧪 測試寫入</button>
-            <button id="btnRefreshBoard" class="comic-btn bg-[#fde047] text-[#171717] px-2.5 py-1 text-xs">🔄 更新</button>
-            <button id="btnCloseBoard" class="comic-btn bg-[#e63946] text-white px-2.5 py-1 text-xs">✕</button>
+          <!-- 3 Compact Gesture / Touch Cards -->
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-left">
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
+              <div class="text-base sm:text-xl leading-none mb-0.5">🌿</div>
+              <div class="font-black text-[11px] sm:text-xs">滑／點輕刷開牙</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">移入發光綠圈慢慢左右刷觸鬚</div>
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
+              <div class="text-base sm:text-xl leading-none mb-0.5">⬆️</div>
+              <div class="font-black text-[11px] sm:text-xs">抬手／上拖抽閘</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">中央發光區往上拉一小段即開閘</div>
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
+              <div class="text-base sm:text-xl leading-none mb-0.5">👥</div>
+              <div class="font-black text-[11px] sm:text-xs">iPad 雙人同屏</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">切 2P 可左右半邊同時多點觸控</div>
+            </div>
           </div>
-        </div>
 
-        <!-- Admin-only sheet connection info (hidden from regular players) -->
-        <div id="sheetInfoBar" class="hidden flex-wrap items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-400 rounded-xl px-3 py-1.5 mb-2.5 text-[11px] font-black text-emerald-900">
-          <span id="sheetNameHint">📄 管理模式：連線中…</span>
-          <a id="linkOpenSheet" href="#" target="_blank" rel="noopener noreferrer" class="underline text-[#0284c7] hover:text-[#e63946]">
-            ↗ 開啟試算表
-          </a>
-        </div>
+          <!-- Primary Action Buttons -->
+          <div class="flex gap-2 justify-center">
+            <button id="btnStartMouse" class="comic-btn bg-[#fbbf24] text-[#171717] px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-base flex-1 whitespace-nowrap">
+              🖱️ 滑鼠／iPad 觸控開戰
+            </button>
+            <button id="btnStartWebcam" class="comic-btn bg-[#e63946] text-white px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-base flex-1 whitespace-nowrap">
+              📷 開啟視訊體感開戰
+            </button>
+          </div>
 
-        <div class="grid grid-cols-3 gap-2 mb-3 text-center">
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-            <div class="text-[11px] font-bold text-stone-500">江湖累計場次</div>
-            <div id="statTotalMatches" class="text-xl font-black text-[#171717]">0</div>
+          <p class="text-[10px] font-bold text-stone-500 leading-none">
+            🔒 彰化縣平和國小許家芬老師、彰安國中侯松男老師共同設計。
+          </p>
+        </div>
+      </section>
+
+      <!-- ========== OVERLAY 2: CRICKET DRAFT ("相蟲選秀" - INTERNAL GRID SCROLL ONLY) ========== -->
+      <section id="overlaySelect" class="hidden absolute inset-0 z-20 flex flex-col p-2 sm:p-3 bg-[#fff9eb]/96 overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="selectTurnBadge" class="shrink-0 bg-[#e63946] text-white font-black text-[11px] px-2 py-0.5 rounded-full border-2 border-[#171717]">
+              P1 相蟲挑將
+            </span>
+            <h2 class="text-sm sm:text-lg font-black text-[#171717] truncate">
+              看相挑蟋蟀（無戰力・純靠眼力）
+            </h2>
           </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-            <div class="text-[11px] font-bold text-stone-500">抓包犯規總數</div>
-            <div id="statTotalFouls" class="text-xl font-black text-[#e63946]">0</div>
-          </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-            <div class="text-[11px] font-bold text-stone-500">雌蟲戀愛彩蛋</div>
-            <div id="statTotalEggs" class="text-xl font-black text-pink-600">0</div>
+          <div class="shrink-0 text-[10px] sm:text-[11px] font-bold text-stone-700 bg-amber-100 border-2 border-[#171717] rounded-lg px-2 py-0.5 whitespace-nowrap">
+            🔍 小心混入雌蟲（尾端有長針）
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="font-black text-xs text-[#e63946] mb-1.5">🥇 江湖蟲主勝場榜</div>
-            <div id="listTopPlayers" class="space-y-1 text-xs font-bold text-stone-700">尚無紀錄</div>
+        <!-- Split Layout: Left internal-scrolling 20-card grid | Right fixed full-fit loupe -->
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-2 overflow-hidden">
+          <!-- Left: 20 Illustrated Comic Cards (only this box scrolls!) -->
+          <div id="cricketGrid" class="col-span-7 h-full min-h-0 inner-scroll grid grid-cols-2 sm:grid-cols-3 gap-1.5 content-start pr-1">
+            <!-- Dynamically populated by JS -->
           </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="font-black text-xs text-[#2a9d8f] mb-1.5">🦗 熱門奪冠愛蟲</div>
-            <div id="listTopCrickets" class="space-y-1 text-xs font-bold text-stone-700">尚無紀錄</div>
-          </div>
-          <div class="sm:col-span-2 bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="font-black text-xs text-[#171717] mb-1.5">📜 近期對戰快報（最新 12 筆）</div>
-            <div id="listRecentMatches" class="space-y-1.5 text-[11px] font-bold text-stone-700">尚無紀錄</div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ========== OVERLAY 6: GUIDE MODAL ========== -->
-    <section id="overlayGuide" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/70">
-      <div class="bg-[#fff9eb] comic-box p-5 max-w-lg w-full max-h-[90%] overflow-y-auto no-scrollbar animate-pop">
-        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
-          <h3 class="text-xl font-black">📜 鬥蟋蟀規則與視訊體感指南</h3>
-          <button id="btnCloseGuide" class="comic-btn bg-[#e63946] text-white px-2.5 py-0.5 text-sm">✕</button>
-        </div>
-        <div class="space-y-2.5 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="text-[#e63946] font-black mb-0.5">1. 相蟲無戰力＆限雄蟲參賽</div>
-            不顯示任何血條或數值！觀察<strong>大顎寬度</strong>（硬撞力）、<strong>雙翅光澤</strong>（鳴叫氣勢）、<strong>觸鬚與眼神</strong>（脾氣與膽識）。小心混在裡面的<strong>雌蟲</strong>（尾部有筆直產卵管），派牠上場會直接現場談戀愛流局！
-          </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="text-[#2a9d8f] font-black mb-0.5">2. 溜蟀暖身 → 捏指撩撥開牙</div>
-            <strong>溜蟀</strong>：平穩緩慢左右移動手掌，讓愛蟲沉著散步（亂晃會滑倒冒汗）。<br>
-            <strong>撩撥</strong>：拇指食指<strong>捏合</strong>（或按住滑鼠左鍵）出現貓勒草莖！輕撩觸鬚與臉部直到張牙高鳴「開牙」；動作太猛會嚇跑膽小蟲或被暴躁蟲咬草！
-          </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="text-[#d97706] font-black mb-0.5">3. 抽閘開打＆禁手紅線抓包</div>
-            倒數結束後，捏住中央透明隔板頂端<strong>垂直向上抽起</strong>！開打瞬間壓克力盒四周亮起<strong>紅色警戒線</strong>，雙方雙手（或游標）必須立即退出紅框，否則鏡頭「喀嚓！」抓包記犯規（兩次直接判負）！
-          </div>
-          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
-            <div class="text-purple-700 font-black mb-0.5">4. 江湖榜戰績登錄</div>
-            打完三戰兩勝或觸發雌蟲彩蛋後，系統將自動為你登錄江湖榜；隨時點擊上方「🏆 江湖榜」即可查看蟲主勝場排行與近期戰報！
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
+          <!-- Right: Live Animated Magnifying Loupe (always 100% visible without scroll) -->
+          <div class="col-span-5 h-full min-h-0 bg-[#fdf8ea] comic-box-sm p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 overflow-hidden">
+            <div class="shrink-0 flex items-center justify-between gap-1">
+              <span class="text-[10px] sm:text-[11px] font-black bg-[#2b1d14] text-[#fef3c7] px-1.5 py-0.5 rounded-md whitespace-nowrap">🔍 動態放大鏡</span>
+              <span id="loupeWeightTag" class="text-[10px] sm:text-[11px] font-black text-[#2a9d8f] truncate">鐵甲中量組</span>
+            </div>
 
-  <!-- ================= BOTTOM STATUS BAR ================= -->
-  <footer class="w-full max-w-[1040px] flex flex-wrap items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-3 sm:px-5 py-2.5">
-    <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
-      <span id="phaseBadge" class="bg-[#171717] text-[#fbbf24] font-black text-xs px-2.5 py-1 rounded-lg whitespace-nowrap">
+            <!-- Flexible Animated Magnified Canvas Preview -->
+            <div class="flex-1 min-h-[100px] w-full rounded-xl border-2 border-[#2b1d14] bg-[#f6ebd4] relative overflow-hidden flex items-center justify-center">
+              <canvas id="loupeCanvas" class="w-full h-full block object-contain"></canvas>
+              <div id="loupeSpeciesTag" class="absolute top-1 left-1 text-[9px] sm:text-[10px] font-black bg-[#fff9eb]/95 border border-[#2b1d14] text-[#5c3a21] px-1.5 py-0.5 rounded">油葫蘆／黑蟋蟀</div>
+              <div id="loupeArchetypeTag" class="absolute top-1 right-1 text-[9px] sm:text-[10px] font-black bg-[#e63946] text-white border border-[#2b1d14] px-1.5 py-0.5 rounded">重裝格鬥型</div>
+              <div class="absolute bottom-0.5 right-1.5 text-[9px] font-black text-stone-500">無星等戰力</div>
+            </div>
+
+            <div class="shrink-0 space-y-1">
+              <h3 id="loupeName" class="text-sm sm:text-base font-black text-[#171717] leading-tight truncate">請選擇一隻蟋蟀</h3>
+              <p id="loupeVisualClue" class="text-[10px] sm:text-[11px] font-bold text-[#e63946] leading-snug line-clamp-2">外觀筆記：—</p>
+              <p id="loupeRumor" class="text-[10px] sm:text-[11px] font-bold text-stone-700 bg-[#fff9eb] border border-dashed border-stone-400 rounded-lg px-2 py-1 leading-snug line-clamp-2">
+                江湖傳聞：點選左側小盒，仔細端詳牙口、雙翅與尾端細節！
+              </p>
+            </div>
+
+            <button id="btnConfirmCricket" disabled class="shrink-0 comic-btn bg-[#e63946] text-white w-full py-2 text-xs sm:text-sm whitespace-nowrap">
+              就決定派這隻上場！
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== OVERLAY 3: FOUL SNAPSHOT POPUP ("抓包拍貼") ========== -->
+      <section id="overlayFoul" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 bg-black/65">
+        <div class="relative bg-[#fff9eb] comic-box p-3 max-w-md w-full max-h-full text-center animate-pop flex flex-col gap-2">
+          <div class="relative rounded-xl overflow-hidden border-[3px] border-[#171717] bg-black aspect-video max-h-[240px] mx-auto w-full">
+            <canvas id="foulSnapCanvas" class="w-full h-full block object-contain"></canvas>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div class="animate-stamp border-4 border-[#e63946] text-[#e63946] bg-[#fff9eb]/90 font-black text-xl sm:text-2xl px-3 py-1 rounded-lg shadow-lg">
+                干擾犯規警告！
+              </div>
+            </div>
+          </div>
+          <p id="foulReasonText" class="font-black text-sm sm:text-base text-[#171717]">
+            抓到了！交戰期間禁止干擾壓克力盒紅區！
+          </p>
+          <p id="foulCountText" class="text-xs font-bold text-[#e63946]">
+            累計犯規 1 / 2 次（再犯一次直接判負！）
+          </p>
+        </div>
+      </section>
+
+      <!-- ========== OVERLAY 4: VICTORY COMIC NEWSPAPER POSTER (NO-SCROLL FIT + iPad LONG-PRESS SAVE) ========== -->
+      <section id="overlayResult" class="hidden absolute inset-0 z-30 flex items-center justify-center p-2 sm:p-3 bg-black/75 overflow-hidden">
+        <div class="bg-[#fff9eb] comic-box p-2.5 sm:p-3.5 max-w-2xl w-full h-full max-h-[490px] animate-pop flex flex-col justify-between gap-2 overflow-hidden">
+          <div class="shrink-0 w-full flex items-center justify-between border-b-2 border-[#171717] pb-1">
+            <span class="font-black text-xs bg-[#171717] text-white px-2 py-0.5 rounded">江湖特報・壓克力擂台號外</span>
+            <span id="resultSubtitle" class="font-black text-xs text-[#e63946]">三戰兩勝結算</span>
+          </div>
+
+          <!-- Poster image (auto-fits container & supports native iPad long-press save to Photos!) -->
+          <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden bg-white rounded-xl border-[3px] border-[#171717] p-1">
+            <canvas id="posterCanvas" class="hidden"></canvas>
+            <img id="posterImg" alt="今日江湖戰報海報" class="max-h-full max-w-full w-auto h-auto object-contain rounded-lg select-auto" style="-webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto;" />
+          </div>
+
+          <div class="shrink-0 flex flex-wrap items-center gap-2 w-full justify-center">
+            <button id="btnDownloadPoster" class="comic-btn bg-[#2a9d8f] text-white px-4 py-2 text-xs sm:text-sm flex-1 whitespace-nowrap">
+              📸 下載戰報海報
+            </button>
+            <button id="btnRematch" class="comic-btn bg-[#e63946] text-white px-4 py-2 text-xs sm:text-sm flex-1 whitespace-nowrap">
+              🔥 重新選蟲再戰
+            </button>
+          </div>
+          <p class="shrink-0 text-[10px] font-bold text-stone-500 text-center leading-none">
+            💡 iPad 也可直接長按上方戰報圖片儲存至「照片」
+          </p>
+        </div>
+      </section>
+
+      <!-- ========== OVERLAY 5: GUIDE / RULES MODAL (INTERNAL SCROLL) ========== -->
+      <section id="overlayGuide" class="hidden absolute inset-0 z-40 flex items-center justify-center p-2.5 bg-black/70">
+        <div class="bg-[#fff9eb] comic-box p-3 sm:p-4 max-w-lg w-full max-h-[94%] flex flex-col animate-pop">
+          <div class="shrink-0 flex items-center justify-between border-b-2 border-[#171717] pb-1.5 mb-2">
+            <h3 class="text-base sm:text-lg font-black">📜 規則、滑鼠與 iPad 觸控指南</h3>
+            <button id="btnCloseGuide" class="comic-btn bg-[#e63946] text-white px-2.5 py-0.5 text-xs">✕</button>
+          </div>
+          <div class="flex-1 min-h-0 inner-scroll space-y-2 text-xs font-bold text-stone-800 leading-relaxed pr-1">
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+              <div class="text-[#e63946] font-black mb-0.5">1. 相蟲無戰力＆限雄蟲參賽</div>
+              不顯示血條或戰力數值！觀察<strong>大顎寬度</strong>、<strong>雙翅光澤</strong>與<strong>尾端細節</strong>。小心混入的<strong>雌蟲</strong>（尾端有細長產卵管），派牠上場會現場談戀愛流局！
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+              <div class="text-[#2a9d8f] font-black mb-0.5">2. 滑鼠／iPad 怎麼逗弄「開牙」？</div>
+              • <strong>滑鼠</strong>：移動游標到蟋蟀頭前的<strong>發光綠圈</strong>，看著力道條保持綠色區間<strong>慢慢左右輕刷</strong>（按住左鍵可開啟精細減速微調）。<br>
+              • <strong>iPad 觸控</strong>：單指按住並輕輕左右滑動（草尖會自動浮於指尖稍上方，不遮住蟲臉！），雙人 2P 可左右同時操作。
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+              <div class="text-[#d97706] font-black mb-0.5">3. 順手「抽開中央隔板」</div>
+              • <strong>滑鼠／iPad</strong>：按住中央發光隔板區<strong>往上拉一小段</strong>（過半自動滑開！），也可按右側「一鍵快速抽閘」或空白鍵。<br>
+              • <strong>視訊體感</strong>：手掌移進中央發光框，亮起「已抓穩」後往上舉起即開閘。
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+              <div class="text-purple-700 font-black mb-0.5">4. 交戰禁手紅線抓包</div>
+              開打後亮起<strong>紅色警戒框</strong>，倒數寬限結束後禁止再點擊／觸碰紅框內部，越界干擾將拍照記犯規（兩次直接判負）！
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= COMPACT SINGLE-ROW BOTTOM STATUS BAR ================= -->
+  <footer class="shrink-0 w-full max-w-[1280px] flex items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-2.5 sm:px-3.5 py-1.5">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <span id="phaseBadge" class="shrink-0 bg-[#171717] text-[#fbbf24] font-black text-[11px] sm:text-xs px-2 py-0.5 rounded-lg whitespace-nowrap">
         待命中
       </span>
-      <p id="instructionText" class="text-xs sm:text-sm font-black text-[#171717] leading-snug">
-        請選擇「視訊鏡頭」或「滑鼠／觸控」開始你的江湖鬥蟀之路！
+      <p id="instructionText" class="text-[11px] sm:text-sm font-black text-[#171717] leading-tight truncate">
+        請選擇「滑鼠／iPad 觸控」或「視訊體感」開始遊戲！
       </p>
     </div>
 
-    <div class="flex items-center gap-2">
-      <button id="btnPhaseAction" class="hidden comic-btn bg-[#2a9d8f] text-white text-xs sm:text-sm px-3.5 py-1.5">
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnPhaseAction" class="hidden comic-btn bg-[#2a9d8f] text-white text-[11px] sm:text-xs px-3 py-1.5 whitespace-nowrap">
         下一步
       </button>
-      <button id="btnRestart" class="comic-btn bg-white text-[#171717] text-xs sm:text-sm px-3 py-1.5">
-        ↺ 回主選單
+      <button id="btnRestart" class="comic-btn bg-white text-[#171717] text-[11px] sm:text-xs px-2.5 py-1.5 whitespace-nowrap">
+        ↺ 主選單
       </button>
     </div>
   </footer>
 
+  <!-- ================= GAME ENGINE, MULTI-TOUCH & WEBCAM LOGIC ================= -->
   <script>
-    var APP_VERSION = "v3.5";
-var GAS_WEBAPP_URL = "https://script.google.com/a/phes.chc.edu.tw/macros/s/AKfycbytVH5pKo1KlT4aZ0vL9-gW8hozteAHXr9AML1jtFIJVxhnr6TdYzXlyN7C9rI8lCLmfA/exec";
-var EXTERNAL_WEBCAM_URL = "https://chfentest.github.io/CRICKET_FIGHT/";
-var IS_STANDALONE_EXPORT = true;
-var ADMIN_MODE = false;
-
-
     /*************************************************************************
      * 0. CROSS-BROWSER POLYFILL FOR CanvasRenderingContext2D.roundRect
      *************************************************************************/
     if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
-        var rad = typeof r === "number" ? r : (Array.isArray(r) ? r[0] : 0);
-        var rr = Math.min(rad, Math.abs(w) / 2, Math.abs(h) / 2);
+        const rad = typeof r === "number" ? r : (Array.isArray(r) ? r[0] : 0);
+        const rr = Math.min(rad, Math.abs(w) / 2, Math.abs(h) / 2);
         this.moveTo(x + rr, y);
         this.arcTo(x + w, y, x + w, y + h, rr);
         this.arcTo(x + w, y + h, x, y + h, rr);
@@ -464,9 +462,9 @@ var ADMIN_MODE = false;
     }
 
     /*************************************************************************
-     * 1. PROCEDURAL SOUND ENGINE (TONE.JS WITH SAFE FALLBACK)
+     * 1. PROCEDURAL SOUND ENGINE (TONE.JS WITH SAFE FALLBACK & THROTTLING)
      *************************************************************************/
-    var SoundFX = {
+    const SoundFX = {
       enabled: true,
       ready: false,
       lastGrassMs: 0,
@@ -477,7 +475,7 @@ var ADMIN_MODE = false;
       whistleSynth: null,
       fanfareSynth: null,
 
-      init: async function () {
+      async init() {
         if (this.ready || typeof Tone === "undefined") return;
         try {
           await Tone.start();
@@ -515,38 +513,38 @@ var ADMIN_MODE = false;
         }
       },
 
-      playGrassRustle: function (intensity) {
+      playGrassRustle(intensity = 0.5) {
         if (!this.enabled || !this.ready) return;
-        var now = performance.now();
-        if (now - this.lastGrassMs < 95) return;
+        const now = performance.now();
+        if (now - this.lastGrassMs < 110) return;
         this.lastGrassMs = now;
         try {
-          this.noiseSynth.volume.value = -24 + Math.min(1, intensity || 0.5) * 10;
+          this.noiseSynth.volume.value = -24 + Math.min(1, intensity) * 8;
           this.noiseSynth.triggerAttackRelease("32n");
         } catch (e) {}
       },
 
-      playChirp: function (pitchHz, count) {
+      playChirp(pitchHz = 3600, count = 3) {
         if (!this.enabled || !this.ready) return;
-        var now = performance.now();
+        const now = performance.now();
         if (now - this.lastChirpMs < 240) return;
         this.lastChirpMs = now;
-        var hz = pitchHz || 3600;
-        var n = count || 3;
         try {
-          var t = Tone.now();
-          for (var i = 0; i < n; i++) {
-            this.chirpSynth.triggerAttackRelease(hz + (i % 2) * 260, "64n", t + i * 0.065);
+          const t = Tone.now();
+          for (let i = 0; i < count; i++) {
+            this.chirpSynth.triggerAttackRelease(pitchHz + (i % 2) * 260, "64n", t + i * 0.065);
           }
         } catch (e) {}
       },
 
-      playJawSnap: function () {
+      playJawSnap() {
         if (!this.enabled || !this.ready) return;
-        try { this.impactSynth.triggerAttackRelease("C3", "32n"); } catch (e) {}
+        try {
+          this.impactSynth.triggerAttackRelease("C3", "32n");
+        } catch (e) {}
       },
 
-      playClash: function (heavy) {
+      playClash(heavy = false) {
         if (!this.enabled || !this.ready) return;
         try {
           this.impactSynth.triggerAttackRelease(heavy ? "G1" : "D2", "16n");
@@ -554,10 +552,17 @@ var ADMIN_MODE = false;
         } catch (e) {}
       },
 
-      playGatePull: function (smooth) {
+      playGateTick() {
         if (!this.enabled || !this.ready) return;
         try {
-          var t = Tone.now();
+          this.whistleSynth.triggerAttackRelease("C5", "64n");
+        } catch (e) {}
+      },
+
+      playGatePull(smooth = true) {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
           if (smooth) {
             this.whistleSynth.triggerAttackRelease("E5", "16n", t);
             this.whistleSynth.triggerAttackRelease("B5", "8n", t + 0.08);
@@ -568,28 +573,28 @@ var ADMIN_MODE = false;
         } catch (e) {}
       },
 
-      playWhistle: function () {
+      playWhistle() {
         if (!this.enabled || !this.ready) return;
         try {
-          var t = Tone.now();
+          const t = Tone.now();
           this.whistleSynth.triggerAttackRelease("G6", "8n", t);
           this.whistleSynth.triggerAttackRelease("F#6", "4n", t + 0.14);
         } catch (e) {}
       },
 
-      playRomance: function () {
+      playRomance() {
         if (!this.enabled || !this.ready) return;
         try {
-          var t = Tone.now();
+          const t = Tone.now();
           this.fanfareSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", t);
           this.fanfareSynth.triggerAttackRelease(["F5", "A5", "C6"], "4n", t + 0.22);
         } catch (e) {}
       },
 
-      playVictory: function () {
+      playVictory() {
         if (!this.enabled || !this.ready) return;
         try {
-          var t = Tone.now();
+          const t = Tone.now();
           this.fanfareSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", t);
           this.fanfareSynth.triggerAttackRelease(["D5", "F#5", "A5"], "8n", t + 0.15);
           this.fanfareSynth.triggerAttackRelease(["G5", "B5", "D6"], "4n", t + 0.3);
@@ -600,14 +605,14 @@ var ADMIN_MODE = false;
     /*************************************************************************
      * 2. COMIC CRICKET ROSTER (20 FIXED DISTINCT MANGA CHARACTERS - LOCKED)
      *************************************************************************/
-    var ARCHETYPE_LABELS = {
+    const ARCHETYPE_LABELS = {
       tank: "重裝格鬥型",
       singer: "展翼歌王型",
       jumper: "飛毛跳躍型",
       warrior: "兵刃武者型"
     };
 
-    var CRICKET_ROSTER = [
+    const CRICKET_ROSTER = [
       {
         id: "steel_general",
         name: "鋼甲將軍・鐵甲鋼牙",
@@ -911,11 +916,11 @@ var ADMIN_MODE = false;
     ];
 
     /*************************************************************************
-     * 3. VIRTUAL CANVAS COORDINATES & ACRYLIC BOX GEOMETRY
+     * 3. VIRTUAL CANVAS COORDINATES, DPR SCALING & RESPONSIVE FIT ARENA
      *************************************************************************/
-    var VW = 1040;
-    var VH = 650;
-    var BOX = {
+    const VW = 1040;
+    const VH = 650;
+    const BOX = {
       x: 100,
       y: 205,
       w: 840,
@@ -924,147 +929,217 @@ var ADMIN_MODE = false;
       floorY: 488
     };
 
-    /*************************************************************************
-     * 4. MULTI-SEGMENT ELASTIC GRASS STEM
-     *************************************************************************/
-    function GrassStem(side) {
-      this.side = side;
-      this.active = false;
-      this.segments = [];
-      var baseX = side === "p1" ? BOX.x + 120 : BOX.x + BOX.w - 120;
-      for (var i = 0; i < 10; i++) {
-        this.segments.push({ x: baseX, y: 120 + i * 16 });
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    let canvasDPR = 1;
+
+    /** Resize canvas backing store for sharp Retina rendering on iPad & desktop */
+    function syncCanvasDPR() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const targetW = Math.round(VW * dpr);
+      const targetH = Math.round(VH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
-      this.tipX = baseX;
-      this.tipY = 260;
-      this.prevTipX = baseX;
-      this.prevTipY = 260;
-      this.speed = 0;
-      this.bounceFlash = 0;
-      this.bittenTimer = 0;
+      canvasDPR = dpr;
     }
 
-    GrassStem.prototype.update = function (targetX, targetY, isPinching, dt) {
-      this.prevTipX = this.tipX;
-      this.prevTipY = this.tipY;
-      this.active = isPinching;
-      if (this.bounceFlash > 0) this.bounceFlash = Math.max(0, this.bounceFlash - dt * 3.5);
-      if (this.bittenTimer > 0) this.bittenTimer = Math.max(0, this.bittenTimer - dt);
+    /** Compute the largest 16:10 arena box that fits inside stageSlot without scrolling */
+    function fitArena() {
+      const slot = document.getElementById("stageSlot");
+      const wrapper = document.getElementById("arena-wrapper");
+      if (!slot || !wrapper) return;
 
-      var handleX = targetX + (this.side === "p1" ? -42 : 42);
-      var handleY = Math.min(targetY - 125, BOX.y - 25);
+      const sw = Math.max(240, slot.clientWidth - 10);
+      const sh = Math.max(180, slot.clientHeight - 10);
+      const ratio = VW / VH;
 
-      this.segments[0].x += (handleX - this.segments[0].x) * Math.min(1, dt * 22);
-      this.segments[0].y += (handleY - this.segments[0].y) * Math.min(1, dt * 22);
-
-      var lastIdx = this.segments.length - 1;
-      var goalX = isPinching ? targetX : (this.side === "p1" ? BOX.x + 110 : BOX.x + BOX.w - 110);
-      var goalY = isPinching ? targetY : BOX.y - 55;
-
-      var stiffness = this.bittenTimer > 0 ? 5 : 16;
-      this.segments[lastIdx].x += (goalX - this.segments[lastIdx].x) * Math.min(1, dt * stiffness);
-      this.segments[lastIdx].y += (goalY - this.segments[lastIdx].y) * Math.min(1, dt * stiffness);
-
-      var now = performance.now() * 0.006;
-      for (var i = 1; i < lastIdx; i++) {
-        var t = i / lastIdx;
-        var idealX = this.segments[0].x * (1 - t) + this.segments[lastIdx].x * t;
-        var idealY = this.segments[0].y * (1 - t) + this.segments[lastIdx].y * t;
-        var arch = Math.sin(t * Math.PI) * (this.side === "p1" ? -16 : 16);
-        var sway = Math.sin(now + i * 0.6) * (this.bittenTimer > 0 ? 6 : 1.5);
-        this.segments[i].x += (idealX + arch + sway - this.segments[i].x) * Math.min(1, dt * 14);
-        this.segments[i].y += (idealY - this.segments[i].y) * Math.min(1, dt * 14);
+      let w = sw;
+      let h = w / ratio;
+      if (h > sh) {
+        h = sh;
+        w = h * ratio;
       }
-
-      this.tipX = this.segments[lastIdx].x;
-      this.tipY = this.segments[lastIdx].y;
-      var dx = this.tipX - this.prevTipX;
-      var dy = this.tipY - this.prevTipY;
-      this.speed = Math.hypot(dx, dy) / Math.max(0.008, dt);
-    };
-
-    GrassStem.prototype.triggerBounce = function () {
-      this.bounceFlash = 1.0;
-      var last = this.segments[this.segments.length - 1];
-      last.y -= 36;
-      last.x += this.side === "p1" ? -24 : 24;
-    };
-
-    GrassStem.prototype.draw = function (ctx) {
-      if (!this.active && this.segments[this.segments.length - 1].y < BOX.y - 35) return;
-      ctx.save();
-      if (this.tipX > BOX.x && this.tipX < BOX.x + BOX.w && this.tipY > BOX.y - 20) {
-        var distToFloor = Math.max(0, BOX.floorY + 18 - this.tipY);
-        var shadowScale = Math.max(0.28, 1 - distToFloor / 360);
-        ctx.fillStyle = "rgba(23, 23, 23, " + (0.26 * shadowScale) + ")";
-        ctx.beginPath();
-        ctx.ellipse(this.tipX, BOX.floorY + 22, 22 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(this.segments[0].x, this.segments[0].y);
-      for (var i = 1; i < this.segments.length; i++) {
-        ctx.lineTo(this.segments[i].x, this.segments[i].y);
-      }
-      ctx.strokeStyle = "#171717";
-      ctx.lineWidth = 7;
-      ctx.stroke();
-
-      ctx.strokeStyle = this.bounceFlash > 0.2 ? "#ef4444" : "#84cc16";
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-
-      var tip = this.segments[this.segments.length - 1];
-      var prev = this.segments[this.segments.length - 2];
-      var ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
-
-      ctx.translate(tip.x, tip.y);
-      ctx.rotate(ang);
-      ctx.fillStyle = this.bounceFlash > 0.2 ? "#fca5a5" : "#fef08a";
-      ctx.strokeStyle = "#171717";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(6, 0, 14, 6.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = "#5c4d26";
-      ctx.lineWidth = 1.4;
-      for (var k = -2; k <= 2; k++) {
-        ctx.beginPath();
-        ctx.moveTo(4, k * 2);
-        ctx.lineTo(18, k * 4.2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
+      wrapper.style.width = `${Math.floor(w)}px`;
+      wrapper.style.height = `${Math.floor(h)}px`;
+      syncCanvasDPR();
+    }
 
     /*************************************************************************
-     * 5. PROCEDURAL COMIC CRICKET RENDERER (4 ARCHETYPES + CEL SHADING)
+     * 4. MULTI-SEGMENT ELASTIC GRASS STEM ("貓勒／狗尾草" + PRECISION DAMPING)
+     *************************************************************************/
+    class GrassStem {
+      constructor(side) {
+        this.side = side; // 'p1' or 'p2'
+        this.active = false;
+        this.segments = [];
+        const segCount = 10;
+        const baseX = side === "p1" ? BOX.x + 120 : BOX.x + BOX.w - 120;
+        for (let i = 0; i < segCount; i++) {
+          this.segments.push({ x: baseX, y: 120 + i * 16 });
+        }
+        this.tipX = baseX;
+        this.tipY = 260;
+        this.prevTipX = baseX;
+        this.prevTipY = 260;
+        this.speed = 0;
+        this.smoothSpeed = 0;
+        this.inZone = false;
+        this.overSpeedSec = 0;
+        this.penaltyCooldown = 0;
+        this.bounceFlash = 0;
+        this.bittenTimer = 0;
+      }
+
+      update(targetX, targetY, isActive, precisionMode, cricket, dt) {
+        this.prevTipX = this.tipX;
+        this.prevTipY = this.tipY;
+        this.active = isActive;
+
+        if (this.bounceFlash > 0) this.bounceFlash = Math.max(0, this.bounceFlash - dt * 3.0);
+        if (this.bittenTimer > 0) this.bittenTimer = Math.max(0, this.bittenTimer - dt);
+        if (this.penaltyCooldown > 0) this.penaltyCooldown = Math.max(0, this.penaltyCooldown - dt);
+
+        const handleX = targetX + (this.side === "p1" ? -46 : 46);
+        const handleY = Math.min(targetY - 125, BOX.y - 25);
+
+        this.segments[0].x += (handleX - this.segments[0].x) * Math.min(1, dt * 15);
+        this.segments[0].y += (handleY - this.segments[0].y) * Math.min(1, dt * 15);
+
+        const lastIdx = this.segments.length - 1;
+        let goalX = isActive ? targetX : (this.side === "p1" ? BOX.x + 110 : BOX.x + BOX.w - 110);
+        let goalY = isActive ? targetY : BOX.y - 55;
+
+        let followRate = precisionMode ? 9.5 : 13.5;
+        if (isActive && cricket) {
+          const zoneX = cricket.x + cricket.facing * 52;
+          const zoneY = cricket.y - 24;
+          const distToZone = Math.hypot(goalX - zoneX, goalY - zoneY);
+          if (distToZone < 130) {
+            followRate = precisionMode ? 7.5 : 10.0;
+            goalY = goalY * 0.86 + zoneY * 0.14;
+          }
+        }
+
+        const stiffness = this.bittenTimer > 0 ? 4.5 : followRate;
+        this.segments[lastIdx].x += (goalX - this.segments[lastIdx].x) * Math.min(1, dt * stiffness);
+        this.segments[lastIdx].y += (goalY - this.segments[lastIdx].y) * Math.min(1, dt * stiffness);
+
+        const now = performance.now() * 0.006;
+        for (let i = 1; i < lastIdx; i++) {
+          const t = i / lastIdx;
+          const idealX = this.segments[0].x * (1 - t) + this.segments[lastIdx].x * t;
+          const idealY = this.segments[0].y * (1 - t) + this.segments[lastIdx].y * t;
+          const arch = Math.sin(t * Math.PI) * (this.side === "p1" ? -16 : 16);
+          const sway = Math.sin(now + i * 0.6) * (this.bittenTimer > 0 ? 6 : 1.2);
+          this.segments[i].x += (idealX + arch + sway - this.segments[i].x) * Math.min(1, dt * 12);
+          this.segments[i].y += (idealY - this.segments[i].y) * Math.min(1, dt * 12);
+        }
+
+        this.tipX = this.segments[lastIdx].x;
+        this.tipY = this.segments[lastIdx].y;
+        const dx = this.tipX - this.prevTipX;
+        const dy = this.tipY - this.prevTipY;
+        const rawSpeed = Math.hypot(dx, dy) / Math.max(0.01, dt);
+        this.speed = rawSpeed;
+        this.smoothSpeed = this.smoothSpeed * 0.82 + rawSpeed * 0.18;
+      }
+
+      triggerBounce() {
+        this.bounceFlash = 1.0;
+        this.penaltyCooldown = 1.1;
+        this.overSpeedSec = 0;
+        const last = this.segments[this.segments.length - 1];
+        last.y -= 28;
+        last.x += this.side === "p1" ? -20 : 20;
+      }
+
+      draw(ctx) {
+        if (!this.active && this.segments[this.segments.length - 1].y < BOX.y - 35) return;
+
+        ctx.save();
+        if (this.tipX > BOX.x && this.tipX < BOX.x + BOX.w && this.tipY > BOX.y - 20) {
+          const distToFloor = Math.max(0, BOX.floorY + 18 - this.tipY);
+          const shadowScale = Math.max(0.28, 1 - distToFloor / 360);
+          ctx.fillStyle = `rgba(23, 23, 23, ${0.26 * shadowScale})`;
+          ctx.beginPath();
+          ctx.ellipse(this.tipX, BOX.floorY + 22, 22 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(this.segments[0].x, this.segments[0].y);
+        for (let i = 1; i < this.segments.length; i++) {
+          ctx.lineTo(this.segments[i].x, this.segments[i].y);
+        }
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 7.5;
+        ctx.stroke();
+
+        ctx.strokeStyle = this.bounceFlash > 0.2 ? "#ef4444" : (this.inZone ? "#4ade80" : "#84cc16");
+        ctx.lineWidth = 3.8;
+        ctx.stroke();
+
+        const tip = this.segments[this.segments.length - 1];
+        const prev = this.segments[this.segments.length - 2];
+        const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+
+        ctx.translate(tip.x, tip.y);
+        ctx.rotate(ang);
+
+        if (this.inZone && this.bounceFlash <= 0.2) {
+          ctx.fillStyle = "rgba(74, 222, 128, 0.32)";
+          ctx.beginPath();
+          ctx.arc(8, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = this.bounceFlash > 0.2 ? "#fca5a5" : "#fef08a";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(6, 0, 15, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "#5c4d26";
+        ctx.lineWidth = 1.4;
+        for (let k = -2; k <= 2; k++) {
+          ctx.beginPath();
+          ctx.moveTo(4, k * 2);
+          ctx.lineTo(19, k * 4.4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    /*************************************************************************
+     * 5. PROCEDURAL COMIC CRICKET RENDERER (4 DISTINCT MANGA ARCHETYPES + CEL SHADING)
      *************************************************************************/
     function drawComicCricket(ctx, data, state) {
-      var v = data.visual;
-      var arch = v.archetype || "tank";
-      var facing = state.facing || 1;
-      var scale = state.scale || 1;
-      var mood = state.mood || "calm";
-      var walk = state.walkCycle || 0;
-      var jawOpen = state.jawOpen || 0;
-      var wingBuzz = state.wingBuzz || 0;
-      var ink = "#2b1d14";
+      const v = data.visual;
+      const arch = v.archetype || "tank";
+      const facing = state.facing || 1;
+      const scale = state.scale || 1;
+      const mood = state.mood || "calm";
+      const walk = state.walkCycle || 0;
+      const jawOpen = state.jawOpen || 0;
+      const wingBuzz = state.wingBuzz || 0;
+      const ink = "#2b1d14";
 
-      var bodyW = arch === "tank" ? 44 : arch === "jumper" ? 37 : arch === "singer" ? 35 : 39;
-      var bodyH = arch === "tank" ? 26 : arch === "jumper" ? 18 : arch === "singer" ? 21 : 21;
-      var headR = arch === "tank" ? 21 : arch === "singer" ? 21.5 : arch === "jumper" ? 17.5 : 19.5;
-      var headX = arch === "tank" ? 36 : arch === "jumper" ? 38 : 34;
-      var headY = arch === "jumper" ? -12 : arch === "singer" ? -10 : -8;
-      var legS = v.legScale || 1.0;
+      const bodyW = arch === "tank" ? 44 : arch === "jumper" ? 37 : arch === "singer" ? 35 : 39;
+      const bodyH = arch === "tank" ? 26 : arch === "jumper" ? 18 : arch === "singer" ? 21 : 21;
+      const headR = arch === "tank" ? 21 : arch === "singer" ? 21.5 : arch === "jumper" ? 17.5 : 19.5;
+      const headX = arch === "tank" ? 36 : arch === "jumper" ? 38 : 34;
+      const headY = arch === "jumper" ? -12 : arch === "singer" ? -10 : -8;
+      const legS = v.legScale || 1.0;
 
-      var bobY = Math.sin(walk * 2) * (mood === "fired" ? 2.5 : 1.4);
-      var tilt = mood === "fired" ? -0.1 : mood === "scared" ? 0.14 : mood === "victory" ? -0.15 : 0;
+      const bobY = Math.sin(walk * 2) * (mood === "fired" ? 2.5 : 1.4);
+      const tilt = mood === "fired" ? -0.1 : mood === "scared" ? 0.14 : mood === "victory" ? -0.15 : 0;
 
       ctx.save();
       ctx.translate(state.x, state.y);
@@ -1082,9 +1157,9 @@ var ADMIN_MODE = false;
         ctx.save();
         ctx.strokeStyle = mood === "victory" ? "#f59e0b" : "#ef4444";
         ctx.lineWidth = 2.8;
-        var pulse = Math.sin(performance.now() * 0.018) * 4;
-        for (var r = 0; r < 6; r++) {
-          var a = (r / 6) * Math.PI * 2 + performance.now() * 0.003;
+        const pulse = Math.sin(performance.now() * 0.018) * 4;
+        for (let r = 0; r < 6; r++) {
+          const a = (r / 6) * Math.PI * 2 + performance.now() * 0.003;
           ctx.beginPath();
           ctx.moveTo(Math.cos(a) * (46 + pulse), Math.sin(a) * (32 + pulse) - 6);
           ctx.lineTo(Math.cos(a) * (58 + pulse), Math.sin(a) * (42 + pulse) - 6);
@@ -1093,7 +1168,7 @@ var ADMIN_MODE = false;
         ctx.restore();
       }
 
-      // Cerci & Ovipositor
+      // 1. Back cerci & female ovipositor
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
@@ -1119,10 +1194,12 @@ var ADMIN_MODE = false;
         ctx.stroke();
       }
 
+      // 2. Back jumping leg
       drawSerratedHindLeg(ctx, -12, 4, legS * 0.94, v.bodyDark, ink, Math.sin(walk) * 0.14 - 0.06, true);
 
+      // 3. Cape
       if (v.accessory === "red_cape" || v.accessory === "blue_cape") {
-        var wave = Math.sin(performance.now() * 0.01) * 5;
+        const wave = Math.sin(performance.now() * 0.01) * 5;
         ctx.fillStyle = v.accessory === "red_cape" ? "#dc2626" : "#38bdf8";
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.6;
@@ -1136,7 +1213,8 @@ var ADMIN_MODE = false;
         ctx.stroke();
       }
 
-      var bodyGrad = ctx.createLinearGradient(0, -bodyH, 0, bodyH);
+      // 4. Segmented abdomen & carapace
+      const bodyGrad = ctx.createLinearGradient(0, -bodyH, 0, bodyH);
       bodyGrad.addColorStop(0, v.bodyLight);
       bodyGrad.addColorStop(0.45, v.bodyColor);
       bodyGrad.addColorStop(1, v.bodyDark);
@@ -1151,7 +1229,7 @@ var ADMIN_MODE = false;
 
       ctx.strokeStyle = "rgba(43, 29, 20, 0.45)";
       ctx.lineWidth = 2;
-      for (var s = -26; s <= 4; s += 11) {
+      for (let s = -26; s <= 4; s += 11) {
         ctx.beginPath();
         ctx.arc(s, 6, bodyH * 0.78, -0.65, 0.7);
         ctx.stroke();
@@ -1159,7 +1237,7 @@ var ADMIN_MODE = false;
 
       if (v.pattern === "tiger") {
         ctx.fillStyle = "#3e2714";
-        for (var tx = -30; tx <= 4; tx += 12) {
+        for (let tx = -30; tx <= 4; tx += 12) {
           ctx.beginPath();
           ctx.ellipse(tx, -6, 3.2, 9, -0.25, 0, Math.PI * 2);
           ctx.fill();
@@ -1175,7 +1253,8 @@ var ADMIN_MODE = false;
         ctx.stroke();
       }
 
-      var wingLift = (v.wingSpread || 0.25) + (mood === "fired" || mood === "victory" ? 0.55 : 0) + Math.sin(performance.now() * 0.055) * wingBuzz * 0.28;
+      // 5. Wings
+      const wingLift = (v.wingSpread || 0.25) + (mood === "fired" || mood === "victory" ? 0.55 : 0) + Math.sin(performance.now() * 0.055) * wingBuzz * 0.28;
       ctx.save();
       ctx.translate(6, -bodyH * 0.45);
 
@@ -1222,6 +1301,7 @@ var ADMIN_MODE = false;
       }
       ctx.restore();
 
+      // 6. Thorax saddle & chest accessories
       ctx.fillStyle = bodyGrad;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.8;
@@ -1283,17 +1363,19 @@ var ADMIN_MODE = false;
         ctx.restore();
       }
 
-      var stepA = Math.sin(walk * 2) * 5;
-      var stepB = Math.cos(walk * 2) * 5;
+      // 7. Legs
+      const stepA = Math.sin(walk * 2) * 5;
+      const stepB = Math.cos(walk * 2) * 5;
       drawWalkingLeg(ctx, 4, 12, -4 + stepA, 28, v.bodyDark, ink);
       drawWalkingLeg(ctx, 20, 12, 26 + stepB, 28, v.bodyColor, ink);
       drawSerratedHindLeg(ctx, -18, 6, legS, v.bodyColor, ink, Math.sin(walk) * 0.14, false);
 
+      // 8. Head, antennae, eyes & jaws
       ctx.save();
       ctx.translate(headX, headY);
 
-      var antWave = Math.sin(performance.now() * 0.009) * (mood === "fired" ? 8 : 3);
-      var antBack = mood === "scared" ? -26 : 0;
+      const antWave = Math.sin(performance.now() * 0.009) * (mood === "fired" ? 8 : 3);
+      const antBack = mood === "scared" ? -26 : 0;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -1303,7 +1385,7 @@ var ADMIN_MODE = false;
       ctx.quadraticCurveTo(10 + antBack, -headR - 32 - antWave * 0.6, 32 + antBack, -headR - 36 - antWave);
       ctx.stroke();
 
-      var headGrad = ctx.createRadialGradient(-4, -6, 3, 0, 0, headR * 1.1);
+      const headGrad = ctx.createRadialGradient(-4, -6, 3, 0, 0, headR * 1.1);
       headGrad.addColorStop(0, v.bodyLight);
       headGrad.addColorStop(0.55, v.bodyColor);
       headGrad.addColorStop(1, v.bodyDark);
@@ -1315,8 +1397,8 @@ var ADMIN_MODE = false;
       ctx.fill();
       ctx.stroke();
 
-      var jawSpread = (mood === "fired" ? 0.55 : 0.08) + jawOpen * 0.55;
-      var jawLen = arch === "tank" ? 16 : arch === "jumper" ? 19 : 13;
+      const jawSpread = (mood === "fired" ? 0.55 : 0.08) + jawOpen * 0.55;
+      const jawLen = arch === "tank" ? 16 : arch === "jumper" ? 19 : 13;
       ctx.fillStyle = v.bodyDark;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.4;
@@ -1349,8 +1431,10 @@ var ADMIN_MODE = false;
       drawHeadgear(ctx, v.headgear, headR, ink);
       ctx.restore();
 
+      // 10. Weapon / pose
       drawWeaponPose(ctx, v.weapon, v.bodyColor, v.bodyLight, ink, mood);
 
+      // 11. Mood effects
       if (mood === "scared" || mood === "tired") {
         ctx.fillStyle = "#38bdf8";
         ctx.strokeStyle = ink;
@@ -1373,7 +1457,7 @@ var ADMIN_MODE = false;
         ctx.strokeRect(-4, -bodyH - 36, 26, 17);
       }
       if (mood === "romance") {
-        var hBob = Math.sin(performance.now() * 0.008) * 5;
+        const hBob = Math.sin(performance.now() * 0.008) * 5;
         drawMiniHeart(ctx, headX + 8, headY - headR - 18 + hBob, 9, "#f43f5e", ink);
         drawMiniHeart(ctx, headX - 14, headY - headR - 28 - hBob, 6, "#fb7185", ink);
       }
@@ -1385,10 +1469,10 @@ var ADMIN_MODE = false;
       ctx.save();
       ctx.translate(ox, oy);
       ctx.rotate(swing);
-      var kneeX = -22 * legScale;
-      var kneeY = -30 * legScale;
-      var footX = -46 * legScale;
-      var footY = 22;
+      const kneeX = -22 * legScale;
+      const kneeY = -30 * legScale;
+      const footX = -46 * legScale;
+      const footY = 22;
 
       ctx.fillStyle = color;
       ctx.strokeStyle = ink;
@@ -1404,9 +1488,9 @@ var ADMIN_MODE = false;
       if (!isBack) {
         ctx.strokeStyle = "rgba(43, 29, 20, 0.35)";
         ctx.lineWidth = 1.6;
-        for (var m = 0.25; m <= 0.75; m += 0.22) {
-          var mx = kneeX * m;
-          var my = kneeY * m;
+        for (let m = 0.25; m <= 0.75; m += 0.22) {
+          const mx = kneeX * m;
+          const my = kneeY * m;
           ctx.beginPath();
           ctx.moveTo(mx - 4, my + 2);
           ctx.lineTo(mx + 3, my - 4);
@@ -1424,9 +1508,9 @@ var ADMIN_MODE = false;
       ctx.stroke();
 
       ctx.lineWidth = 1.8;
-      for (var sp = 0.25; sp <= 0.8; sp += 0.18) {
-        var sx = kneeX + (footX - kneeX) * sp;
-        var sy = kneeY + (footY - kneeY) * sp;
+      for (let sp = 0.25; sp <= 0.8; sp += 0.18) {
+        const sx = kneeX + (footX - kneeX) * sp;
+        const sy = kneeY + (footY - kneeY) * sp;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(sx - 6, sy - 2);
@@ -1436,8 +1520,8 @@ var ADMIN_MODE = false;
     }
 
     function drawWalkingLeg(ctx, ox, oy, fx, fy, color, ink) {
-      var mx = (ox + fx) * 0.5 + 3;
-      var my = (oy + fy) * 0.5 - 4;
+      const mx = (ox + fx) * 0.5 + 3;
+      const my = (oy + fy) * 0.5 - 4;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 4.6;
       ctx.lineCap = "round";
@@ -1470,7 +1554,7 @@ var ADMIN_MODE = false;
       ctx.fill();
       ctx.stroke();
 
-      var pupilR = mood === "scared" ? 2.4 : 4.2;
+      const pupilR = mood === "scared" ? 2.4 : 4.2;
       ctx.fillStyle = "#171717";
       ctx.beginPath();
       ctx.arc(2.2, 0.5, pupilR, 0, Math.PI * 2);
@@ -1516,11 +1600,12 @@ var ADMIN_MODE = false;
 
     function drawHeadgear(ctx, gear, headR, ink) {
       if (!gear || gear === "none") return;
-      var wave = Math.sin(performance.now() * 0.012) * 4;
+      const wave = Math.sin(performance.now() * 0.012) * 4;
       ctx.save();
 
       if (gear === "red_headband" || gear === "chef_band") {
-        ctx.fillStyle = gear === "red_headband" ? "#e63946" : "#f8fafc";
+        const bandColor = gear === "red_headband" ? "#e63946" : "#f8fafc";
+        ctx.fillStyle = bandColor;
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -1595,8 +1680,8 @@ var ADMIN_MODE = false;
         ctx.fillStyle = "#fbcfe8";
         ctx.strokeStyle = ink;
         ctx.lineWidth = 1.8;
-        for (var p = 0; p < 5; p++) {
-          var a = (p / 5) * Math.PI * 2;
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2;
           ctx.beginPath();
           ctx.ellipse(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 3, a, 0, Math.PI * 2);
           ctx.fill();
@@ -1690,7 +1775,7 @@ var ADMIN_MODE = false;
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = "#fde047";
-        for (var k = -16; k <= 12; k += 8) {
+        for (let k = -16; k <= 12; k += 8) {
           ctx.beginPath();
           ctx.arc(k, -headR - 3, 5, 0, Math.PI * 2);
           ctx.fill();
@@ -1702,7 +1787,7 @@ var ADMIN_MODE = false;
 
     function drawWeaponPose(ctx, weapon, bodyColor, bodyLight, ink, mood) {
       if (!weapon || weapon === "none") return;
-      var swing = Math.sin(performance.now() * (mood === "fired" ? 0.018 : 0.007)) * 0.16;
+      const swing = Math.sin(performance.now() * (mood === "fired" ? 0.018 : 0.007)) * 0.16;
       ctx.save();
 
       if (weapon === "fists") {
@@ -1796,7 +1881,7 @@ var ADMIN_MODE = false;
         ctx.fillRect(12, -24, 16, 6);
         ctx.strokeRect(12, -24, 16, 6);
       } else if (weapon === "notes") {
-        var nBob = Math.sin(performance.now() * 0.008) * 4;
+        const nBob = Math.sin(performance.now() * 0.008) * 4;
         ctx.fillStyle = "#92400e";
         ctx.font = "900 18px sans-serif";
         ctx.fillText("♪", 46, -18 + nBob);
@@ -1821,450 +1906,407 @@ var ADMIN_MODE = false;
     }
 
     function renderMenuShowcase() {
-      var sc = document.getElementById("menuShowcaseCanvas");
+      const sc = document.getElementById("menuShowcaseCanvas");
       if (!sc) return;
       if (sc.width !== 640 || sc.height !== 106) {
         sc.width = 640;
         sc.height = 106;
       }
-      var sctx = sc.getContext("2d");
+      const sctx = sc.getContext("2d");
       sctx.clearRect(0, 0, sc.width, sc.height);
-      var featured = CRICKET_ROSTER.slice(0, 5);
-      var t = performance.now() * 0.003;
-      for (var i = 0; i < featured.length; i++) {
-        drawComicCricket(sctx, featured[i], {
-          x: 68 + i * 126,
+      const featured = CRICKET_ROSTER.slice(0, 5);
+      const t = performance.now() * 0.003;
+      featured.forEach((c, idx) => {
+        drawComicCricket(sctx, c, {
+          x: 68 + idx * 126,
           y: 66,
           facing: 1,
           scale: 0.64,
           mood: "calm",
-          walkCycle: t + i * 0.8
+          walkCycle: t + idx * 0.8
         });
-      }
+      });
     }
 
     /*************************************************************************
-     * 6. SILENT CLOUD SYNC BRIDGE (CLEAN PLAYER MESSAGES, NO TECH JARGON)
+     * 6. INPUT CONTROLLER (MULTI-TOUCH iPad POINTERS + MOUSE + WEBCAM)
      *************************************************************************/
-    var GasBridge = {
-      isInsideGas: function () {
-        return typeof google !== "undefined" && google.script && google.script.run;
-      },
+    const SENSITIVITY_PRESETS = [
+      { id: "steady", label: "穩重", baseAlpha: 0.14, maxAlpha: 0.32, deadzone: 4.5, mouseDamp: 0.52 },
+      { id: "normal", label: "標準", baseAlpha: 0.22, maxAlpha: 0.46, deadzone: 2.8, mouseDamp: 0.76 },
+      { id: "fast",   label: "靈敏", baseAlpha: 0.34, maxAlpha: 0.62, deadzone: 1.5, mouseDamp: 0.96 }
+    ];
 
-      canSyncCloud: function () {
-        return this.isInsideGas() || (GAS_WEBAPP_URL && GAS_WEBAPP_URL.indexOf("http") === 0);
-      },
+    class InputController {
+      constructor(canvasEl, videoEl) {
+        this.canvas = canvasEl;
+        this.video = videoEl;
+        this.useWebcam = false;
+        this.is2P = false;
+        this.camReady = false;
+        this.hands = null;
+        this.stream = null;
+        this.processing = false;
+        this.sensIdx = 0; // Default to "穩重"
 
-      callCloud: function (action, payload, onSuccess, onFailure) {
-        if (this.isInsideGas()) {
-          var runner = google.script.run
-            .withSuccessHandler(function (res) { if (onSuccess) onSuccess(res); })
-            .withFailureHandler(function (err) { if (onFailure) onFailure(err); });
-          if (action === "ping") runner.pingGas();
-          else if (action === "getCloudLeaderboard") runner.getCloudLeaderboard();
-          else if (action === "saveMatchRecord") runner.saveMatchRecord(payload || {});
-          return;
-        }
-        this.callViaFetch(action, payload, onSuccess, onFailure);
-      },
+        // Track simultaneous pointers by pointerId for flawless 2P multi-touch on iPad!
+        this.activePointers = new Map();
 
-      callViaFetch: function (action, payload, onSuccess, onFailure) {
-        if (!GAS_WEBAPP_URL) {
-          if (onFailure) onFailure("OFFLINE_MODE");
-          return;
-        }
-        var sep = GAS_WEBAPP_URL.indexOf("?") === -1 ? "?" : "&";
-        if (action === "saveMatchRecord") {
-          var payloadJson = JSON.stringify(payload || {});
-          var fallbackGetSave = function () {
-            var getUrl = GAS_WEBAPP_URL + sep + "action=save&payload=" + encodeURIComponent(payloadJson);
-            return fetch(getUrl, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); });
-          };
-          fetch(GAS_WEBAPP_URL, {
-            method: "POST",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "saveMatchRecord", payload: payload || {} })
-          })
-            .then(function (resp) {
-              if (!resp.ok) throw new Error("HTTP_" + resp.status);
-              return resp.json();
-            })
-            .catch(function () {
-              return fallbackGetSave();
-            })
-            .then(function (data) { if (onSuccess) onSuccess(data); })
-            .catch(function (err) { if (onFailure) onFailure(err); });
-          return;
-        }
+        const makeHand = (x, y) => ({
+          x, y, prevX: x, prevY: y,
+          vy: 0,
+          pinching: false,
+          pinchHoldMs: 0,
+          visible: false,
+          pointerType: "mouse",
+          lastSeenMs: 0,
+          speed: 0,
+          smoothSpeed: 0
+        });
 
-        var q = action === "getCloudLeaderboard" ? "leaderboard" : "ping";
-        fetch(GAS_WEBAPP_URL + sep + "action=" + q, { method: "GET", redirect: "follow" })
-          .then(function (resp) { return resp.json(); })
-          .then(function (data) { if (onSuccess) onSuccess(data); })
-          .catch(function (err) { if (onFailure) onFailure(err); });
-      },
+        this.p1 = makeHand(300, 360);
+        this.p2 = makeHand(740, 360);
 
-      initAdminAndStatus: function () {
-        if (!ADMIN_MODE) return;
-
-        var adminBar = document.getElementById("adminMenuBar");
-        var dlLink = document.getElementById("linkAdminDownload");
-        var diagLink = document.getElementById("linkAdminSheetDiag");
-        var testBtn = document.getElementById("btnTestCloudWrite");
-
-        if (adminBar) {
-          adminBar.classList.remove("hidden");
-          adminBar.classList.add("flex");
-        }
-        if (testBtn) testBtn.classList.remove("hidden");
-        if (GAS_WEBAPP_URL) {
-          var sep = GAS_WEBAPP_URL.indexOf("?") === -1 ? "?" : "&";
-          if (dlLink) dlLink.href = GAS_WEBAPP_URL + sep + "action=download";
-          if (diagLink) diagLink.href = GAS_WEBAPP_URL + sep + "action=sheet";
-        }
-
-        this.callCloud(
-          "ping",
-          null,
-          function (res) {
-            if (res && res.ok) {
-              updateAdminSheetBar(res.sheetUrl, res.sheetName, res.rowCount, null);
-            } else {
-              updateAdminSheetBar(null, null, 0, res && res.error ? res.error : "連線待授權");
-            }
-          },
-          function (err) {
-            updateAdminSheetBar(null, null, 0, String(err));
-          }
-        );
-      },
-
-      saveRecord: function (payload, onDone) {
-        var statusEl = document.getElementById("cloudSaveStatus");
-        if (!this.canSyncCloud()) {
-          if (statusEl) statusEl.classList.add("hidden");
-          if (onDone) onDone({ ok: false, error: "OFFLINE_MODE" });
-          return;
-        }
-        if (statusEl) {
-          statusEl.classList.remove("hidden");
-          statusEl.textContent = "🏆 正在登錄江湖榜戰績…";
-        }
-        this.callCloud(
-          "saveMatchRecord",
-          payload,
-          function (res) {
-            if (res && res.ok) {
-              if (ADMIN_MODE) updateAdminSheetBar(res.sheetUrl, res.sheetName, res.rowCount, null);
-              if (statusEl) {
-                statusEl.textContent = "🏆 本場戰績已成功登錄江湖榜！";
-              }
-            } else {
-              if (statusEl) statusEl.classList.add("hidden");
-            }
-            if (onDone) onDone(res);
-          },
-          function () {
-            if (statusEl) statusEl.classList.add("hidden");
-            if (onDone) onDone({ ok: false });
-          }
-        );
-      },
-
-      testWriteRecord: function () {
-        var self = this;
-        var names = getPlayerNames();
-        showToast("🧪 正在測試寫入一筆紀錄…");
-        this.saveRecord(
-          {
-            mode: "連線測試",
-            p1Player: names.p1,
-            p1Cricket: "鋼甲將軍",
-            p2Player: "AI 電腦",
-            p2Cricket: "金鈴歌王",
-            score: "2 : 1",
-            winnerSide: names.p1,
-            winnerCricket: "鋼甲將軍",
-            foulsP1: 0,
-            foulsP2: 0,
-            femaleEgg: false,
-            reason: "管理模式測試寫入成功"
-          },
-          function (res) {
-            if (res && res.ok) {
-              showToast("✅ 測試寫入成功！累計 " + res.rowCount + " 筆");
-              self.fetchLeaderboard();
-            } else {
-              showToast("⚠️ 測試寫入失敗，請檢查試算表權限");
-            }
-          }
-        );
-      },
-
-      fetchLeaderboard: function () {
-        if (!this.canSyncCloud()) return;
-        this.callCloud(
-          "getCloudLeaderboard",
-          null,
-          function (res) {
-            if (res && res.ok) {
-              renderLeaderboardData(res);
-            } else {
-              showToast("⚠️ 暫時無法取得排行榜資料");
-            }
-          },
-          function () {
-            showToast("⚠️ 排行榜載入逾時，請稍後再試");
-          }
-        );
+        this.bindPointerEvents();
       }
-    };
 
-    /*************************************************************************
-     * 7. INPUT CONTROLLER (WEBCAM MEDIAPIPE HANDS + MOUSE/TOUCH FALLBACK)
-     *************************************************************************/
-    function InputController(canvasEl, videoEl) {
-      this.canvas = canvasEl;
-      this.video = videoEl;
-      this.useWebcam = false;
-      this.is2P = false;
-      this.camReady = false;
-      this.hands = null;
-      this.stream = null;
-      this.processing = false;
+      getPreset() {
+        return SENSITIVITY_PRESETS[this.sensIdx];
+      }
 
-      this.p1 = { x: 300, y: 320, prevX: 300, prevY: 320, pinching: false, visible: false, speed: 0 };
-      this.p2 = { x: 740, y: 320, prevX: 740, prevY: 320, pinching: false, visible: false, speed: 0 };
-      this.bindPointerEvents();
-    }
+      cycleSensitivity() {
+        this.sensIdx = (this.sensIdx + 1) % SENSITIVITY_PRESETS.length;
+        const p = this.getPreset();
+        document.getElementById("btnSensitivity").textContent = `🎛️ 手感：${p.label}`;
+        showToast(`🎛️ 已切換手感為【${p.label}】${p.id === "steady" ? "（推薦：防抖易逗弄）" : ""}`);
+      }
 
-    InputController.prototype.bindPointerEvents = function () {
-      var self = this;
-      function toVirtual(e) {
-        var rect = self.canvas.getBoundingClientRect();
-        var cx = e.touches ? e.touches[0].clientX : e.clientX;
-        var cy = e.touches ? e.touches[0].clientY : e.clientY;
+      toVirtual(e) {
+        const rect = this.canvas.getBoundingClientRect();
         return {
-          x: ((cx - rect.left) / rect.width) * VW,
-          y: ((cy - rect.top) / rect.height) * VH
+          x: Math.max(0, Math.min(VW, ((e.clientX - rect.left) / rect.width) * VW)),
+          y: Math.max(0, Math.min(VH, ((e.clientY - rect.top) / rect.height) * VH))
         };
       }
 
-      function onMove(e) {
-        if (self.useWebcam) return;
-        var pos = toVirtual(e);
-        var target = (self.is2P && pos.x >= VW * 0.5) ? self.p2 : self.p1;
-        target.prevX = target.x;
-        target.prevY = target.y;
-        target.x = pos.x;
-        target.y = pos.y;
+      /** Slight upward offset for iPad touch during TEASE so fingertips don't hide antennae */
+      adjustForTouch(pos, pointerType) {
+        if (pointerType === "touch" && Game.phase === "TEASE") {
+          return { x: pos.x, y: Math.max(BOX.y + 20, pos.y - 26) };
+        }
+        return pos;
+      }
+
+      applyPointerUpdate(target, pos, pointerType, snap = false) {
+        const now = performance.now();
+        const dt = Math.max(0.012, Math.min(0.08, (now - (target.lastSeenMs || now - 16)) / 1000));
+        const adjusted = this.adjustForTouch(pos, pointerType);
+        target.pointerType = pointerType;
+
+        if (snap || !target.visible) {
+          target.prevX = adjusted.x;
+          target.prevY = adjusted.y;
+          target.x = adjusted.x;
+          target.y = adjusted.y;
+          target.vy = 0;
+          target.speed = 0;
+        } else {
+          target.prevX = target.x;
+          target.prevY = target.y;
+          const preset = this.getPreset();
+          const damp = Game.phase === "TEASE" ? preset.mouseDamp : Math.min(1, preset.mouseDamp + 0.25);
+          target.x += (adjusted.x - target.x) * damp;
+          target.y += (adjusted.y - target.y) * damp;
+          target.vy = (target.y - target.prevY) / dt;
+          const instSpeed = Math.hypot(target.x - target.prevX, target.y - target.prevY) / dt;
+          target.speed = instSpeed;
+          target.smoothSpeed = target.smoothSpeed * 0.78 + instSpeed * 0.22;
+        }
+
         target.visible = true;
-        target.speed = Math.hypot(target.x - target.prevX, target.y - target.prevY) * 60;
+        target.lastSeenMs = now;
       }
 
-      function onDown(e) {
-        SoundFX.init();
-        if (self.useWebcam) return;
-        var pos = toVirtual(e);
-        var target = (self.is2P && pos.x >= VW * 0.5) ? self.p2 : self.p1;
-        target.x = pos.x;
-        target.y = pos.y;
-        target.pinching = true;
-        target.visible = true;
-      }
-
-      function onUp() {
-        if (self.useWebcam) return;
-        self.p1.pinching = false;
-        self.p2.pinching = false;
-      }
-
-      this.canvas.addEventListener("mousemove", onMove);
-      this.canvas.addEventListener("mousedown", onDown);
-      window.addEventListener("mouseup", onUp);
-      this.canvas.addEventListener("touchstart", onDown, { passive: true });
-      this.canvas.addEventListener("touchmove", onMove, { passive: true });
-      window.addEventListener("touchend", onUp);
-    };
-
-    InputController.prototype.enableWebcam = async function () {
-      if (GasBridge.isInsideGas() && EXTERNAL_WEBCAM_URL && EXTERNAL_WEBCAM_URL.indexOf("http") === 0) {
-        window.open(EXTERNAL_WEBCAM_URL, "_blank", "noopener,noreferrer");
-        showToast("📷 已開啟視訊體感視窗！");
+      sideHasActivePointer(side) {
+        for (const info of this.activePointers.values()) {
+          if (info.side === side) return true;
+        }
         return false;
       }
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast("⚠️ 無法啟用攝影機，已自動切換為滑鼠／觸控模式");
-        this.disableWebcam();
-        return false;
+      bindPointerEvents() {
+        // Prevent iPad long-press context menu & selection inside arena
+        this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        this.canvas.addEventListener("selectstart", (e) => e.preventDefault());
+
+        const onPointerDown = (e) => {
+          SoundFX.init();
+          if (this.useWebcam) return;
+          e.preventDefault();
+
+          const pos = this.toVirtual(e);
+          const side = (this.is2P && pos.x >= VW * 0.5) ? "p2" : "p1";
+          const target = side === "p2" ? this.p2 : this.p1;
+
+          this.activePointers.set(e.pointerId, { side, type: e.pointerType || "touch" });
+          try {
+            this.canvas.setPointerCapture(e.pointerId);
+          } catch (_) {}
+
+          this.applyPointerUpdate(target, pos, e.pointerType || "touch", true);
+          target.pinching = true;
+        };
+
+        const onPointerMove = (e) => {
+          if (this.useWebcam) return;
+          const active = this.activePointers.get(e.pointerId);
+          const pos = this.toVirtual(e);
+
+          if (active) {
+            e.preventDefault();
+            const target = active.side === "p2" ? this.p2 : this.p1;
+            this.applyPointerUpdate(target, pos, active.type, false);
+          } else if (e.pointerType === "mouse") {
+            // Smooth mouse hover tracking (lets desktop players tease without holding click!)
+            const side = (this.is2P && pos.x >= VW * 0.5) ? "p2" : "p1";
+            const target = side === "p2" ? this.p2 : this.p1;
+            this.applyPointerUpdate(target, pos, "mouse", false);
+          }
+        };
+
+        const onPointerUp = (e) => {
+          const active = this.activePointers.get(e.pointerId);
+          if (!active) return;
+          this.activePointers.delete(e.pointerId);
+
+          if (!this.sideHasActivePointer(active.side)) {
+            const target = active.side === "p2" ? this.p2 : this.p1;
+            target.pinching = false;
+            // For touch devices, hide pointer immediately on lift so no ghost foul alerts occur
+            if (active.type !== "mouse") {
+              target.visible = false;
+              target.smoothSpeed = 0;
+              target.speed = 0;
+              target.vy = 0;
+            }
+          }
+        };
+
+        this.canvas.addEventListener("pointerdown", onPointerDown, { passive: false });
+        this.canvas.addEventListener("pointermove", onPointerMove, { passive: false });
+        this.canvas.addEventListener("pointerup", onPointerUp);
+        this.canvas.addEventListener("pointercancel", onPointerUp);
+        this.canvas.addEventListener("pointerleave", (e) => {
+          if (!this.useWebcam && e.pointerType === "mouse" && !this.activePointers.has(e.pointerId)) {
+            if (!this.sideHasActivePointer("p1")) this.p1.visible = false;
+            if (!this.sideHasActivePointer("p2")) this.p2.visible = false;
+          }
+        });
       }
 
-      try {
+      tickDecay(dt) {
+        const now = performance.now();
+        [this.p1, this.p2].forEach(h => {
+          if (now - h.lastSeenMs > 90) {
+            h.smoothSpeed *= Math.pow(0.08, dt);
+            h.speed *= Math.pow(0.05, dt);
+            h.vy *= Math.pow(0.05, dt);
+          }
+          if (this.useWebcam && h.visible && now - h.lastSeenMs > 240) {
+            h.visible = false;
+            h.pinching = false;
+          }
+        });
+      }
+
+      async enableWebcam() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast("⚠️ 瀏覽器不支援鏡頭，已切換滑鼠／iPad 觸控模式");
+          this.disableWebcam();
+          return false;
+        }
         try {
           this.stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+            video: { width: 640, height: 480, facingMode: "user" },
             audio: false
           });
-        } catch (constraintErr) {
-          this.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          this.video.srcObject = this.stream;
+          await this.video.play();
+
+          if (typeof Hands !== "undefined") {
+            this.hands = new Hands({
+              locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+            });
+            this.hands.setOptions({
+              maxNumHands: 2,
+              modelComplexity: 0,
+              minDetectionConfidence: 0.55,
+              minTrackingConfidence: 0.5
+            });
+            this.hands.onResults((res) => this.onHandResults(res));
+          }
+
+          this.useWebcam = true;
+          this.camReady = true;
+          this.updateCamUI();
+          this.pumpWebcam();
+          showToast("📷 視訊體感已啟動！（穩重防抖模式）");
+          return true;
+        } catch (err) {
+          console.warn("Webcam denied or failed:", err);
+          showToast("⚠️ 無法開啟鏡頭，已自動改用滑鼠／iPad 觸控模式");
+          this.disableWebcam();
+          return false;
         }
+      }
 
-        this.video.srcObject = this.stream;
-        await this.video.play();
-
-        if (typeof Hands !== "undefined") {
-          var self = this;
-          this.hands = new Hands({
-            locateFile: function (file) {
-              return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + file;
-            }
-          });
-          this.hands.setOptions({
-            maxNumHands: 2,
-            modelComplexity: 0,
-            minDetectionConfidence: 0.6,
-            minTrackingConfidence: 0.55
-          });
-          this.hands.onResults(function (res) { self.onHandResults(res); });
+      disableWebcam() {
+        this.useWebcam = false;
+        this.camReady = false;
+        if (this.stream) {
+          this.stream.getTracks().forEach(t => t.stop());
+          this.stream = null;
         }
-
-        this.useWebcam = true;
-        this.camReady = true;
         this.updateCamUI();
-        this.pumpWebcam();
-        showToast("📷 視訊體感已啟動！拇指食指捏合即可牽草");
-        return true;
-      } catch (err) {
-        console.warn("Webcam denied or unavailable:", err);
-        this.disableWebcam();
-        showToast("⚠️ 無法開啟攝影機，已自動切換滑鼠／觸控模式");
-        return false;
       }
-    };
 
-    InputController.prototype.disableWebcam = function () {
-      this.useWebcam = false;
-      this.camReady = false;
-      if (this.stream) {
-        this.stream.getTracks().forEach(function (t) { t.stop(); });
-        this.stream = null;
-      }
-      this.updateCamUI();
-    };
-
-    InputController.prototype.updateCamUI = function () {
-      var dot = document.getElementById("camStatusDot");
-      var label = document.getElementById("camBtnLabel");
-      if (this.useWebcam && this.camReady) {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black";
-        label.textContent = "視訊體感中 (切滑鼠)";
-      } else {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300 border border-black";
-        label.textContent = "開啟視訊體感";
-      }
-    };
-
-    InputController.prototype.pumpWebcam = async function () {
-      var self = this;
-      if (!this.useWebcam || !this.camReady) return;
-      if (this.hands && !this.processing && this.video.readyState >= 2) {
-        this.processing = true;
-        try { await this.hands.send({ image: this.video }); } catch (e) {}
-        this.processing = false;
-      }
-      requestAnimationFrame(function () { self.pumpWebcam(); });
-    };
-
-    InputController.prototype.onHandResults = function (results) {
-      var seenP1 = false;
-      var seenP2 = false;
-      var landmarksList = results.multiHandLandmarks || [];
-
-      for (var i = 0; i < landmarksList.length; i++) {
-        var lm = landmarksList[i];
-        var thumb = lm[4];
-        var index = lm[8];
-        var wrist = lm[0];
-        var midMcp = lm[9];
-
-        var mx = (1 - (thumb.x + index.x) * 0.5) * VW;
-        var my = ((thumb.y + index.y) * 0.5) * VH;
-
-        var palmSize = Math.max(0.06, Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y));
-        var pinchRatio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / palmSize;
-
-        var target = this.p1;
-        if (this.is2P) {
-          target = mx < VW * 0.5 ? this.p1 : this.p2;
+      updateCamUI() {
+        const dot = document.getElementById("camStatusDot");
+        const label = document.getElementById("camBtnLabel");
+        if (this.useWebcam && this.camReady) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400 border border-black shrink-0";
+          label.textContent = "視訊中 (切觸控)";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-amber-300 border border-black shrink-0";
+          label.textContent = "視訊體感";
         }
-        if (target === this.p1) seenP1 = true;
-        else seenP2 = true;
-
-        target.prevX = target.x;
-        target.prevY = target.y;
-        target.x += (mx - target.x) * 0.42;
-        target.y += (my - target.y) * 0.42;
-        target.speed = Math.hypot(target.x - target.prevX, target.y - target.prevY) * 45;
-        target.visible = true;
-
-        if (!target.pinching && pinchRatio < 0.42) target.pinching = true;
-        else if (target.pinching && pinchRatio > 0.58) target.pinching = false;
       }
 
-      if (!seenP1) { this.p1.visible = false; this.p1.pinching = false; }
-      if (!seenP2) { this.p2.visible = false; this.p2.pinching = false; }
-    };
+      async pumpWebcam() {
+        if (!this.useWebcam || !this.camReady) return;
+        if (this.hands && !this.processing && this.video.readyState >= 2) {
+          this.processing = true;
+          try {
+            await this.hands.send({ image: this.video });
+          } catch (e) {}
+          this.processing = false;
+        }
+        requestAnimationFrame(() => this.pumpWebcam());
+      }
 
-    /*************************************************************************
-     * 8. CRICKET FIGHTER ENTITY
-     *************************************************************************/
-    function CricketFighter(data, side) {
-      this.data = data;
-      this.side = side;
-      this.resetForRound();
+      onHandResults(results) {
+        const now = performance.now();
+        const preset = this.getPreset();
+        const landmarksList = results.multiHandLandmarks || [];
+
+        for (const lm of landmarksList) {
+          const thumb = lm[4];
+          const index = lm[8];
+          const wrist = lm[0];
+          const midMcp = lm[9];
+
+          const rawNormX = 1 - (index.x * 0.55 + midMcp.x * 0.45);
+          const rawNormY = index.y * 0.55 + midMcp.y * 0.45;
+          const mapWorkspace = (val, pad = 0.12) => Math.max(0, Math.min(1, (val - pad) / (1 - pad * 2)));
+          const mx = mapWorkspace(rawNormX, 0.12) * VW;
+          const my = mapWorkspace(rawNormY, 0.12) * VH;
+
+          const palmSize = Math.max(0.06, Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y));
+          const pinchRatio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / palmSize;
+
+          let target = this.p1;
+          if (this.is2P) target = mx < VW * 0.5 ? this.p1 : this.p2;
+
+          const dt = Math.max(0.016, Math.min(0.12, (now - (target.lastSeenMs || now - 33)) / 1000));
+          target.prevX = target.x;
+          target.prevY = target.y;
+
+          const dist = Math.hypot(mx - target.x, my - target.y);
+
+          if (!target.visible) {
+            target.x = mx;
+            target.y = my;
+          } else if (dist > preset.deadzone) {
+            const speedFactor = Math.min(1, Math.max(0, (dist - preset.deadzone) / 95));
+            let alpha = preset.baseAlpha + (preset.maxAlpha - preset.baseAlpha) * speedFactor;
+            if (Game.phase === "TEASE") alpha *= 0.72;
+            target.x += (mx - target.x) * alpha;
+            target.y += (my - target.y) * alpha;
+          }
+
+          const moveDist = Math.hypot(target.x - target.prevX, target.y - target.prevY);
+          const instSpeed = moveDist / dt;
+          target.vy = (target.y - target.prevY) / dt;
+          target.speed = instSpeed;
+          target.smoothSpeed = target.smoothSpeed * 0.8 + instSpeed * 0.2;
+          target.visible = true;
+          target.pointerType = "webcam";
+          target.lastSeenMs = now;
+
+          if (pinchRatio < 0.50) {
+            target.pinching = true;
+            target.pinchHoldMs = now;
+          } else if (pinchRatio > 0.66 && now - target.pinchHoldMs > 220) {
+            target.pinching = false;
+          }
+        }
+      }
     }
 
-    CricketFighter.prototype.resetForRound = function () {
-      this.x = this.side === "p1" ? BOX.x + 190 : BOX.x + BOX.w - 190;
-      this.y = BOX.floorY;
-      this.facing = this.side === "p1" ? 1 : -1;
-      this.walkCycle = 0;
-      this.jawOpen = 0;
-      this.wingBuzz = 0;
-      this.mood = "calm";
-      this.surrender = false;
+    /*************************************************************************
+     * 7. CRICKET FIGHTER ENTITY
+     *************************************************************************/
+    class CricketFighter {
+      constructor(data, side) {
+        this.data = data;
+        this.side = side;
+        this.resetForRound();
+      }
 
-      this.calmBonus = 0;
-      this.spirit = 28;
-      this.morale = 80 + this.data.hidden.bravery * 0.25;
-      this.stamina = 70 + this.data.hidden.stamina * 0.35;
-      this.actionTimer = 0.5;
-      this.chirpCooldown = 0;
-    };
+      resetForRound() {
+        this.x = this.side === "p1" ? BOX.x + 190 : BOX.x + BOX.w - 190;
+        this.y = BOX.floorY;
+        this.vx = 0;
+        this.facing = this.side === "p1" ? 1 : -1;
+        this.walkCycle = 0;
+        this.jawOpen = 0;
+        this.wingBuzz = 0;
+        this.mood = "calm";
+        this.surrender = false;
 
-    CricketFighter.prototype.isOpenJaw = function () {
-      return this.spirit >= 75;
-    };
+        this.calmBonus = 0;
+        this.spirit = 20;
+        this.morale = 80 + this.data.hidden.bravery * 0.25;
+        this.stamina = 70 + this.data.hidden.stamina * 0.35;
+        this.actionTimer = 0.5;
+        this.chirpCooldown = 0;
+        this.teaseCueCooldown = 0;
+      }
+
+      isOpenJaw() {
+        return this.spirit >= 75;
+      }
+
+      getTeaseZone() {
+        return {
+          x: this.x + this.facing * 52,
+          y: this.y - 24,
+          r: 88
+        };
+      }
+    }
 
     /*************************************************************************
-     * 9. CORE GAME ENGINE
+     * 8. CORE GAME ENGINE STATE MACHINE
      *************************************************************************/
-    var canvas = document.getElementById("gameCanvas");
-    var ctx = canvas.getContext("2d");
-    canvas.width = VW;
-    canvas.height = VH;
+    const input = new InputController(canvas, document.getElementById("webcamVideo"));
 
-    var input = new InputController(canvas, document.getElementById("webcamVideo"));
-
-    var Game = {
+    const Game = {
       phase: "MENU",
       phaseTimer: 0,
       round: 1,
       wins: { p1: 0, p2: 0 },
       fouls: { p1: 0, p2: 0 },
-      matchSaved: false,
 
       draftStep: "p1",
       inspectedId: CRICKET_ROSTER[0].id,
@@ -2278,9 +2320,15 @@ var ADMIN_MODE = false;
 
       gateY: 0,
       gateGrabbed: false,
-      gateDragStartX: 0,
+      gateGrabHand: null,
+      gateGrabStartY: 0,
+      gateGrabStartX: 0,
+      gateStartOffsetY: 0,
       gateWobble: 0,
+      gateAutoCompleting: false,
+      gateLastTickStep: 0,
 
+      teaseReadyTimer: 0,
       effects: [],
       shakeTimer: 0,
       foulGraceTimer: 0,
@@ -2290,145 +2338,143 @@ var ADMIN_MODE = false;
       roundWinner: null,
       roundWinReason: "",
 
-      setPhase: function (next) {
+      setPhase(next) {
         this.phase = next;
         this.phaseTimer = 0;
 
-        var modalIds = ["overlayMenu", "overlaySelect", "overlayFoul", "overlayResult"];
-        for (var i = 0; i < modalIds.length; i++) {
-          document.getElementById(modalIds[i]).classList.add("hidden");
-        }
-        var actionBtn = document.getElementById("btnPhaseAction");
+        ["overlayMenu", "overlaySelect", "overlayFoul", "overlayResult"].forEach(id => {
+          document.getElementById(id).classList.add("hidden");
+        });
+        const actionBtn = document.getElementById("btnPhaseAction");
         actionBtn.classList.add("hidden");
 
-        if (next === "MENU") {
-          document.getElementById("overlayMenu").classList.remove("hidden");
-          setStatusUI("待命中", "請選擇「視訊鏡頭」或「滑鼠／觸控」開始你的江湖鬥蟀之路！");
-        } else if (next === "SELECT") {
-          savePlayerNames();
-          this.draftStep = "p1";
-          this.picks = { p1: null, p2: null };
-          this.round = 1;
-          this.wins = { p1: 0, p2: 0 };
-          this.fouls = { p1: 0, p2: 0 };
-          this.matchSaved = false;
-          this.lastSnapshotCanvas = null;
-          renderDraftUI();
-          document.getElementById("overlaySelect").classList.remove("hidden");
-          setStatusUI("相蟲選秀", "20 隻固定漫畫選手登場！無戰力顯示，純靠眼力相蟲出戰！");
-        } else if (next === "WEIGH_IN") {
-          this.c1 = new CricketFighter(this.picks.p1, "p1");
-          this.c2 = new CricketFighter(this.picks.p2, "p2");
-          this.weighTilt = 0;
-          this.gateY = 0;
-          setStatusUI("盲秤過磅", "【" + this.picks.p1.name.split("・")[0] + "】vs【" + this.picks.p2.name.split("・")[0] + "】量級檢核中！");
-        } else if (next === "WALK") {
-          this.c1.resetForRound();
-          this.c2.resetForRound();
-          this.gateY = 0;
-          actionBtn.classList.remove("hidden");
-          actionBtn.textContent = "略過溜蟀 → 撩撥開牙";
-          setStatusUI("第 " + this.round + " 回・溜蟀暖身", "平穩緩慢左右移動手掌（或滑鼠）引導愛蟲散步，別亂晃以免牠滑倒冒汗！");
-        } else if (next === "TEASE") {
-          this.gateY = 0;
-          this.gateGrabbed = false;
-          actionBtn.classList.remove("hidden");
-          actionBtn.textContent = "撩好了 → 準備抽閘！";
-          setStatusUI("第 " + this.round + " 回・撩撥開牙", "捏合拇指食指（或按住滑鼠）伸出貓勒草，輕撩觸鬚與臉部直到張牙高鳴！");
-        } else if (next === "GATE_PULL") {
-          this.gateY = 0;
-          this.gateGrabbed = false;
-          this.gateWobble = 0;
-          actionBtn.classList.remove("hidden");
-          actionBtn.textContent = "一鍵快速抽閘";
-          setStatusUI("抽閘開打！", "捏住中央透明隔板上方把手，筆直向上拉起開戰！");
-        } else if (next === "FIGHT") {
-          this.foulGraceTimer = 1.25;
-          this.foulPauseTimer = 0;
-          this.c1.actionTimer = 0.4;
-          this.c2.actionTimer = 0.4;
-          setStatusUI("第 " + this.round + " 回・激戰中！", "🙌 雙手立即離開紅色警戒框！交戰期間禁止干擾，靜候勝負分曉！");
-          if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
-            this.triggerFemaleRomanceEgg();
-          }
-        } else if (next === "ROUND_END") {
-          setStatusUI("第 " + this.round + " 回結算", this.roundWinReason);
-        } else if (next === "RESULT") {
-          generateVictoryPoster();
-          document.getElementById("overlayResult").classList.remove("hidden");
-          SoundFX.playVictory();
-          this.recordMatchToCloud(false);
-          setStatusUI("賽局結束", "今日江湖戰報已出爐！可下載海報或再戰一局！");
+        switch (next) {
+          case "MENU":
+            document.getElementById("overlayMenu").classList.remove("hidden");
+            setStatusUI("待命中", "請選擇「滑鼠／iPad 觸控」或「視訊體感」開始遊戲！");
+            break;
+
+          case "SELECT":
+            this.draftStep = "p1";
+            this.picks = { p1: null, p2: null };
+            this.round = 1;
+            this.wins = { p1: 0, p2: 0 };
+            this.fouls = { p1: 0, p2: 0 };
+            this.lastSnapshotCanvas = null;
+            renderDraftUI();
+            document.getElementById("overlaySelect").classList.remove("hidden");
+            setStatusUI("相蟲選秀", "左側上下滑動看 20 隻漫畫選手，無戰力純憑眼力！");
+            break;
+
+          case "WEIGH_IN":
+            this.c1 = new CricketFighter(this.picks.p1, "p1");
+            this.c2 = new CricketFighter(this.picks.p2, "p2");
+            this.weighTilt = 0;
+            this.gateY = 0;
+            setStatusUI("盲秤過磅", `【${this.picks.p1.name.split("・")[0]}】vs【${this.picks.p2.name.split("・")[0]}】量級檢核中！`);
+            break;
+
+          case "WALK":
+            this.c1.resetForRound();
+            this.c2.resetForRound();
+            this.gateY = 0;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "略過 → 逗弄開牙";
+            setStatusUI(`第 ${this.round} 回・溜蟀`, "慢慢左右滑動／移手，帶愛蟲沉著散步！");
+            break;
+
+          case "TEASE":
+            this.gateY = 0;
+            this.gateGrabbed = false;
+            this.gateAutoCompleting = false;
+            this.teaseReadyTimer = 0;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "好了 → 抽閘！";
+            setStatusUI(
+              `第 ${this.round} 回・逗弄開牙`,
+              input.useWebcam
+                ? "🌿 把草尖移進「發光綠圈」，保持綠色力道慢慢左右輕刷！"
+                : "🌿 滑鼠／單指移進「發光綠圈」，保持綠色力道慢慢左右輕刷！"
+            );
+            break;
+
+          case "GATE_PULL":
+            this.gateY = 0;
+            this.gateGrabbed = false;
+            this.gateGrabHand = null;
+            this.gateWobble = 0;
+            this.gateAutoCompleting = false;
+            this.gateLastTickStep = 0;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "⬆️ 一鍵抽閘";
+            setStatusUI(
+              "抽閘開打！",
+              input.useWebcam
+                ? "⬆️ 手移進中央發光框，往上舉起一小段即自動滑開！"
+                : "⬆️ 按住中央發光隔板區往上拉一小段（或點右側一鍵抽閘）！"
+            );
+            break;
+
+          case "FIGHT":
+            this.foulGraceTimer = 2.0;
+            this.foulPauseTimer = 0;
+            this.c1.actionTimer = 0.4;
+            this.c2.actionTimer = 0.4;
+            setStatusUI(`第 ${this.round} 回・激戰中`, "🙌 手放開離開紅框！交戰期間禁止干擾！");
+            if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
+              this.triggerFemaleRomanceEgg();
+            }
+            break;
+
+          case "ROUND_END":
+            setStatusUI(`第 ${this.round} 回結算`, this.roundWinReason);
+            break;
+
+          case "RESULT":
+            generateVictoryPoster();
+            document.getElementById("overlayResult").classList.remove("hidden");
+            SoundFX.playVictory();
+            setStatusUI("賽局結束", "戰報已出爐！可下載或於 iPad 長按圖片儲存！");
+            break;
         }
       },
 
-      recordMatchToCloud: function (isFemaleEgg) {
-        if (this.matchSaved || !this.picks.p1 || !this.picks.p2) return;
-        this.matchSaved = true;
-        var names = getPlayerNames();
-        var p1Won = this.wins.p1 >= this.wins.p2;
-        var winnerSide = isFemaleEgg ? "流局" : (p1Won ? names.p1 : names.p2);
-        var winnerCricket = isFemaleEgg ? "—" : (p1Won ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0]);
-
-        GasBridge.saveRecord({
-          mode: input.is2P ? "2P 雙人" : "1P vs AI",
-          p1Player: names.p1,
-          p1Cricket: this.picks.p1.name.split("・")[0],
-          p2Player: names.p2,
-          p2Cricket: this.picks.p2.name.split("・")[0],
-          score: this.wins.p1 + " : " + this.wins.p2,
-          winnerSide: winnerSide,
-          winnerCricket: winnerCricket,
-          foulsP1: this.fouls.p1,
-          foulsP2: this.fouls.p2,
-          femaleEgg: !!isFemaleEgg,
-          reason: this.roundWinReason
-        });
-      },
-
-      addMangaSFX: function (text, x, y, color, size) {
+      addMangaSFX(text, x, y, color = "#e63946", size = 34) {
         this.effects.push({
-          text: text,
-          x: x,
-          y: y,
-          color: color || "#e63946",
-          size: size || 34,
+          text, x, y, color, size,
           life: 1.0,
-          vy: -36,
-          rot: (Math.random() - 0.5) * 0.3
+          vy: -34,
+          rot: (Math.random() - 0.5) * 0.22
         });
       },
 
-      triggerFemaleRomanceEgg: function () {
-        var self = this;
+      triggerFemaleRomanceEgg() {
         this.c1.mood = "romance";
         this.c2.mood = "romance";
         SoundFX.playRomance();
-        setTimeout(function () {
-          if (self.phase !== "FIGHT") return;
+        setTimeout(() => {
+          if (this.phase !== "FIGHT") return;
           SoundFX.playWhistle();
-          self.addMangaSFX("❤ 居然是雌蟲！？流局！ ❤", VW * 0.5, 290, "#ec4899", 38);
-          showToast("💘 發現雌蟲（尾部有產卵管）！雙方現場談戀愛，裁判吹哨判流局！");
-          self.roundWinReason = "混入雌蟲現場戀愛！依規只限雄蟲參賽，本局流局！";
-          self.recordMatchToCloud(true);
-          setTimeout(function () {
-            if (self.phase === "FIGHT") self.setPhase("SELECT");
+          this.addMangaSFX("❤ 居然是雌蟲！？流局！ ❤", VW * 0.5, 290, "#ec4899", 38);
+          showToast("💘 發現雌蟲！雙方現場戀愛，裁判判定流局！");
+          this.roundWinReason = "混入雌蟲現場戀愛！依規只限雄蟲參賽，本局無效流局！";
+          setTimeout(() => {
+            if (this.phase === "FIGHT") this.setPhase("SELECT");
           }, 3000);
         }, 900);
       },
 
-      triggerFoul: function (offender) {
-        var self = this;
+      triggerFoul(offender) {
         if (this.foulPauseTimer > 0) return;
         this.fouls[offender]++;
         this.foulPauseTimer = 2.6;
         SoundFX.playWhistle();
         this.shakeTimer = 0.4;
 
-        var snap = document.getElementById("foulSnapCanvas");
+        const snap = document.getElementById("foulSnapCanvas");
         snap.width = 480;
         snap.height = 270;
-        var sctx = snap.getContext("2d");
+        const sctx = snap.getContext("2d");
         if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
           sctx.save();
           sctx.translate(480, 0);
@@ -2438,46 +2484,47 @@ var ADMIN_MODE = false;
         } else {
           sctx.drawImage(canvas, 0, 0, 480, 270);
         }
-        var copy = document.createElement("canvas");
+        const copy = document.createElement("canvas");
         copy.width = 480; copy.height = 270;
         copy.getContext("2d").drawImage(snap, 0, 0);
         this.lastSnapshotCanvas = copy;
 
-        var whoLabel = offender === "p1" ? "P1 左側蟲主" : "P2 右側蟲主";
-        document.getElementById("foulReasonText").textContent = "抓到了！" + whoLabel + " 手部越過紅線干擾交戰！";
+        const whoLabel = offender === "p1" ? "P1 左側蟲主" : "P2 右側蟲主";
+        document.getElementById("foulReasonText").textContent = `抓到了！${whoLabel} 越過紅線干擾交戰！`;
         document.getElementById("foulCountText").textContent =
           this.fouls[offender] >= 2
             ? "累計犯規 2 / 2 次 — 裁判直接裁定失格判負！"
-            : "累計犯規 " + this.fouls[offender] + " / 2 次（再犯一次直接判負！）";
+            : `累計犯規 ${this.fouls[offender]} / 2 次（再犯一次直接判負！）`;
         document.getElementById("overlayFoul").classList.remove("hidden");
 
-        setTimeout(function () {
+        setTimeout(() => {
           document.getElementById("overlayFoul").classList.add("hidden");
-          if (self.fouls[offender] >= 2 && self.phase === "FIGHT") {
-            var winner = offender === "p1" ? "p2" : "p1";
-            self.wins[winner] = 2;
-            self.roundWinner = winner;
-            self.roundWinReason = whoLabel + " 兩度伸手干擾紅區，裁判直接判失格敗北！";
-            self.setPhase("RESULT");
+          if (this.fouls[offender] >= 2 && this.phase === "FIGHT") {
+            const winner = offender === "p1" ? "p2" : "p1";
+            this.wins[winner] = 2;
+            this.roundWinner = winner;
+            this.roundWinReason = `${whoLabel} 兩度干擾紅區，裁判直接判失格敗北！`;
+            this.setPhase("RESULT");
           }
         }, 2400);
       },
 
-      update: function (dt) {
+      update(dt) {
         this.phaseTimer += dt;
+        input.tickDecay(dt);
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
-        for (var i = this.effects.length - 1; i >= 0; i--) {
-          var ef = this.effects[i];
+        for (let i = this.effects.length - 1; i >= 0; i--) {
+          const ef = this.effects[i];
           ef.y += ef.vy * dt;
-          ef.life -= dt * 0.9;
+          ef.life -= dt * 0.85;
           if (ef.life <= 0) this.effects.splice(i, 1);
         }
 
         if (this.phase === "WEIGH_IN") {
-          var wDiff = (this.picks.p2.hidden.weight - this.picks.p1.hidden.weight) * 0.85;
+          const wDiff = (this.picks.p2.hidden.weight - this.picks.p1.hidden.weight) * 0.85;
           this.weighTilt += (wDiff - this.weighTilt) * Math.min(1, dt * 4);
-          if (this.phaseTimer >= 2.8) this.setPhase("WALK");
+          if (this.phaseTimer >= 2.6) this.setPhase("WALK");
         } else if (this.phase === "WALK") {
           this.updateWalkPhase(dt);
         } else if (this.phase === "TEASE") {
@@ -2500,183 +2547,275 @@ var ADMIN_MODE = false;
         }
       },
 
-      updateWalkPhase: function (dt) {
-        var self = this;
-        function updateWalker(c, hand, isAI) {
+      updateWalkPhase(dt) {
+        const updateWalker = (c, hand, isAI) => {
           if (isAI) {
-            c.x += Math.sin(self.phaseTimer * 2.2) * 38 * dt;
+            c.x += Math.sin(this.phaseTimer * 2.2) * 38 * dt;
             c.walkCycle += dt * 5;
             c.calmBonus = Math.min(15, c.calmBonus + dt * 2.6);
             return;
           }
-          var minX = c.side === "p1" ? BOX.x + 85 : BOX.midX + 85;
-          var maxX = c.side === "p1" ? BOX.midX - 85 : BOX.x + BOX.w - 85;
-          var targetX = Math.max(minX, Math.min(maxX, hand.x));
-          var dx = targetX - c.x;
+          if (!hand.visible) return;
+          const minX = c.side === "p1" ? BOX.x + 85 : BOX.midX + 85;
+          const maxX = c.side === "p1" ? BOX.midX - 85 : BOX.x + BOX.w - 85;
+          const targetX = Math.max(minX, Math.min(maxX, hand.x));
+          const dx = targetX - c.x;
 
-          if (hand.speed > 780) {
+          if (hand.smoothSpeed > 1050) {
             c.mood = "scared";
-            c.calmBonus = Math.max(-8, c.calmBonus - dt * 6);
-            if (Math.random() < 0.05) self.addMangaSFX("滑！", c.x, c.y - 52, "#38bdf8", 24);
+            c.calmBonus = Math.max(-5, c.calmBonus - dt * 4);
+            if (Math.random() < 0.04) this.addMangaSFX("慢點呀！", c.x, c.y - 52, "#38bdf8", 22);
           } else {
             c.mood = "calm";
             c.x += dx * Math.min(1, dt * 2.6);
             if (Math.abs(dx) > 6) {
-              c.walkCycle += dt * 7;
-              c.calmBonus = Math.min(18, c.calmBonus + dt * 3.5);
+              c.walkCycle += dt * 6.5;
+              c.calmBonus = Math.min(18, c.calmBonus + dt * 3.8);
             }
           }
-        }
+        };
 
         updateWalker(this.c1, input.p1, false);
         updateWalker(this.c2, input.p2, !input.is2P);
 
-        if (this.phaseTimer >= 5.5) this.setPhase("TEASE");
+        if (this.phaseTimer >= 5.0) {
+          this.setPhase("TEASE");
+        }
       },
 
-      updateTeasePhase: function (dt) {
-        var p1TargetX = Math.max(BOX.x + 25, Math.min(BOX.midX - 25, input.p1.x));
-        var p1TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 20, input.p1.y));
-        this.grass1.update(p1TargetX, p1TargetY, input.p1.pinching, dt);
+      updateTeasePhase(dt) {
+        const p1Active = input.p1.visible;
+        const p1TargetX = Math.max(BOX.x + 25, Math.min(BOX.midX - 20, input.p1.x));
+        const p1TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 30, input.p1.y));
+        this.grass1.update(p1TargetX, p1TargetY, p1Active, input.p1.pinching && input.p1.pointerType === "mouse", this.c1, dt);
         this.applyGrassToCricket(this.grass1, this.c1, dt);
 
         if (input.is2P) {
-          var p2TargetX = Math.max(BOX.midX + 25, Math.min(BOX.x + BOX.w - 25, input.p2.x));
-          var p2TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 20, input.p2.y));
-          this.grass2.update(p2TargetX, p2TargetY, input.p2.pinching, dt);
+          const p2Active = input.p2.visible;
+          const p2TargetX = Math.max(BOX.midX + 20, Math.min(BOX.x + BOX.w - 25, input.p2.x));
+          const p2TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 30, input.p2.y));
+          this.grass2.update(p2TargetX, p2TargetY, p2Active, input.p2.pinching && input.p2.pointerType === "mouse", this.c2, dt);
           this.applyGrassToCricket(this.grass2, this.c2, dt);
         } else {
-          var aiX = this.c2.x - 44 + Math.sin(this.phaseTimer * 5.2) * 24;
-          var aiY = this.c2.y - 18 + Math.cos(this.phaseTimer * 4.1) * 14;
-          this.grass2.update(aiX, aiY, this.c2.spirit < 86, dt);
+          const aiZone = this.c2.getTeaseZone();
+          const aiX = aiZone.x + Math.sin(this.phaseTimer * 4.4) * 26;
+          const aiY = aiZone.y + Math.cos(this.phaseTimer * 3.2) * 14;
+          this.grass2.update(aiX, aiY, !this.c2.isOpenJaw(), true, this.c2, dt);
           this.applyGrassToCricket(this.grass2, this.c2, dt);
         }
 
-        var fighters = [this.c1, this.c2];
-        for (var i = 0; i < fighters.length; i++) {
-          var c = fighters[i];
+        [this.c1, this.c2].forEach(c => {
+          if (c.teaseCueCooldown > 0) c.teaseCueCooldown -= dt;
           c.walkCycle += dt * (c.isOpenJaw() ? 10 : 3);
-          c.jawOpen = c.isOpenJaw() ? 0.85 : Math.max(0, (c.spirit - 35) / 65);
-          c.wingBuzz = c.isOpenJaw() ? 1 : Math.max(0, (c.spirit - 45) / 60);
+          c.jawOpen = c.isOpenJaw() ? 0.9 : Math.max(0, (c.spirit - 25) / 65);
+          c.wingBuzz = c.isOpenJaw() ? 1 : Math.max(0, (c.spirit - 38) / 55);
           if (c.isOpenJaw()) {
             c.mood = "fired";
             c.chirpCooldown -= dt;
             if (c.chirpCooldown <= 0) {
-              c.chirpCooldown = 1.45;
+              c.chirpCooldown = 1.6;
               SoundFX.playChirp(c.data.hidden.pitch, 3);
-              this.addMangaSFX("嘶——！！", c.x, c.y - 68, "#e63946", 30);
+              this.addMangaSFX("嘶——！！", c.x, c.y - 72, "#e63946", 28);
             }
+          }
+        });
+
+        const humanReady = input.is2P ? (this.c1.isOpenJaw() && this.c2.isOpenJaw()) : this.c1.isOpenJaw();
+        if (humanReady && this.c2.isOpenJaw()) {
+          this.teaseReadyTimer += dt;
+          if (this.teaseReadyTimer >= 1.55) {
+            this.setPhase("GATE_PULL");
+            return;
           }
         }
 
-        var duration = this.round === 1 ? 10.5 : 7.5;
-        if (this.phaseTimer >= duration || (this.c1.isOpenJaw() && this.c2.isOpenJaw() && this.phaseTimer > 3.5)) {
+        const duration = this.round === 1 ? 18.0 : 13.0;
+        if (this.phaseTimer >= duration) {
           this.setPhase("GATE_PULL");
         }
       },
 
-      applyGrassToCricket: function (grass, c, dt) {
+      applyGrassToCricket(grass, c, dt) {
+        grass.inZone = false;
         if (!grass.active) return;
-        var headX = c.x + c.facing * 36;
-        var headY = c.y - 14;
-        var dist = Math.hypot(grass.tipX - headX, grass.tipY - headY);
 
-        if (dist < 62) {
-          var temper = c.data.hidden.temper;
-          if (grass.speed > 620) {
-            grass.triggerBounce();
-            SoundFX.playJawSnap();
-            if (temper === "fierce") {
-              grass.bittenTimer = 0.7;
-              this.addMangaSFX("咬草！喀嚓！", headX, headY - 38, "#f97316", 24);
-              c.stamina = Math.max(40, c.stamina - 4);
-            } else if (temper === "timid") {
-              c.spirit = Math.max(10, c.spirit - 14);
-              c.mood = "scared";
-              this.addMangaSFX("嚇！！", headX, headY - 38, "#38bdf8", 24);
-            } else {
-              this.addMangaSFX("咚！", headX, headY - 34, "#ef4444", 22);
-            }
-          } else if (grass.speed > 35) {
-            SoundFX.playGrassRustle(Math.min(1, grass.speed / 350));
-            var rate = temper === "slow" ? 16 : temper === "timid" ? 21 : 27;
-            var prevOpen = c.isOpenJaw();
-            c.spirit = Math.min(100, c.spirit + rate * dt);
-            if (!prevOpen && c.isOpenJaw()) {
-              SoundFX.playChirp(c.data.hidden.pitch, 4);
-              this.addMangaSFX("開牙！！", c.x, c.y - 72, "#dc2626", 36);
-            }
-          }
-        }
-      },
+        const zone = c.getTeaseZone();
+        const dist = Math.hypot(grass.tipX - zone.x, grass.tipY - zone.y);
 
-      updateGatePullPhase: function () {
-        var self = this;
-        var handleX = BOX.midX;
-        var handleY = BOX.y + this.gateY - 14;
+        if (dist < zone.r) {
+          grass.inZone = true;
+          const temper = c.data.hidden.temper;
+          const spd = grass.smoothSpeed;
 
-        function checkGrab(hand) {
-          if (hand.pinching && Math.hypot(hand.x - handleX, hand.y - handleY) < 95) {
-            self.gateGrabbed = true;
-            self.gateDragStartX = hand.x;
-          }
-          if (self.gateGrabbed && hand.pinching) {
-            var desiredY = Math.min(0, Math.max(-310, hand.y - BOX.y + 14));
-            if (desiredY < self.gateY) self.gateY = desiredY;
-            self.gateWobble = Math.max(self.gateWobble, Math.abs(hand.x - self.gateDragStartX));
-          }
-        }
-
-        checkGrab(input.p1);
-        if (input.is2P) checkGrab(input.p2);
-        if (!input.p1.pinching && !input.p2.pinching) this.gateGrabbed = false;
-
-        if (this.gateY <= -225) {
-          var smooth = this.gateWobble < 68;
-          SoundFX.playGatePull(smooth);
-          if (smooth) {
-            this.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 40);
-          } else {
-            this.shakeTimer = 0.35;
-            this.addMangaSFX("匡噹！！", BOX.midX, 240, "#f97316", 38);
-            var list = [this.c1, this.c2];
-            for (var i = 0; i < list.length; i++) {
-              if (list[i].data.hidden.temper === "timid") {
-                list[i].morale -= 14;
-                list[i].mood = "scared";
+          if (spd > 920) {
+            grass.overSpeedSec += dt;
+            if (grass.overSpeedSec >= 0.24 && grass.penaltyCooldown <= 0) {
+              grass.triggerBounce();
+              SoundFX.playJawSnap();
+              if (temper === "fierce") {
+                grass.bittenTimer = 0.65;
+                this.addMangaSFX("太猛！咬草啦！", zone.x, zone.y - 42, "#f97316", 23);
+                c.stamina = Math.max(45, c.stamina - 3);
+              } else if (temper === "timid") {
+                c.spirit = Math.max(15, c.spirit - 8);
+                c.mood = "scared";
+                this.addMangaSFX("嚇到啦！慢點刷", zone.x, zone.y - 42, "#38bdf8", 23);
+              } else {
+                this.addMangaSFX("慢一點輕刷！", zone.x, zone.y - 42, "#ef4444", 22);
               }
             }
+          } else {
+            grass.overSpeedSec = Math.max(0, grass.overSpeedSec - dt * 2.5);
+
+            if (spd >= 22 && spd <= 840) {
+              if (c.mood === "scared") c.mood = "calm";
+              SoundFX.playGrassRustle(Math.min(1, spd / 360));
+
+              const rhythmBonus = (spd >= 45 && spd <= 480) ? 1.25 : 0.85;
+              const baseRate = temper === "slow" ? 21 : temper === "timid" ? 24 : 28;
+              const prevSpirit = c.spirit;
+              const prevOpen = c.isOpenJaw();
+
+              c.spirit = Math.min(100, c.spirit + baseRate * rhythmBonus * dt);
+
+              if (prevSpirit < 45 && c.spirit >= 45 && c.teaseCueCooldown <= 0) {
+                c.teaseCueCooldown = 1.2;
+                this.addMangaSFX("💢 氣起來了！繼續輕刷！", c.x, c.y - 68, "#f59e0b", 23);
+              } else if (!prevOpen && c.isOpenJaw()) {
+                SoundFX.playChirp(c.data.hidden.pitch, 4);
+                this.addMangaSFX("🔥 開牙成功！！", c.x, c.y - 80, "#dc2626", 36);
+              }
+            } else if (spd < 22 && !c.isOpenJaw()) {
+              c.spirit = Math.min(72, c.spirit + 3.5 * dt);
+            }
           }
-          this.setPhase("FIGHT");
+        } else {
+          grass.overSpeedSec = 0;
         }
       },
 
-      updateFightPhase: function (dt) {
+      updateGatePullPhase(dt) {
+        if (this.gateAutoCompleting) {
+          this.gateY -= 580 * dt;
+          if (this.gateY <= -285) {
+            const smooth = this.gateWobble < 120;
+            SoundFX.playGatePull(smooth);
+            if (smooth) {
+              this.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 42);
+            } else {
+              this.shakeTimer = 0.3;
+              this.addMangaSFX("匡噹開閘！！", BOX.midX, 240, "#f97316", 38);
+              [this.c1, this.c2].forEach(c => {
+                if (c.data.hidden.temper === "timid") {
+                  c.morale -= 10;
+                  c.mood = "scared";
+                }
+              });
+            }
+            this.setPhase("FIGHT");
+          }
+          return;
+        }
+
+        const handsToCheck = input.is2P ? [input.p1, input.p2] : [input.p1];
+
+        if (!this.gateGrabbed) {
+          for (const hand of handsToCheck) {
+            const inCorridor = Math.abs(hand.x - BOX.midX) < 130 && hand.y >= BOX.y - 80 && hand.y <= BOX.y + BOX.h + 25;
+            const canEngage = input.useWebcam ? (hand.visible && inCorridor) : (hand.pinching && inCorridor);
+            if (canEngage) {
+              this.gateGrabbed = true;
+              this.gateGrabHand = hand;
+              this.gateGrabStartY = hand.y;
+              this.gateGrabStartX = hand.x;
+              this.gateStartOffsetY = this.gateY;
+              SoundFX.playGateTick();
+              break;
+            }
+          }
+        }
+
+        if (this.gateGrabbed && this.gateGrabHand) {
+          const h = this.gateGrabHand;
+          const stillHolding = input.useWebcam
+            ? (h.visible && Math.abs(h.x - BOX.midX) < 230)
+            : h.pinching;
+
+          if (!stillHolding) {
+            this.gateGrabbed = false;
+            this.gateGrabHand = null;
+          } else {
+            if (h.y > this.gateGrabStartY) {
+              this.gateGrabStartY = h.y;
+              this.gateStartOffsetY = this.gateY;
+            }
+
+            const rawLift = Math.max(0, this.gateGrabStartY - h.y) * 1.95;
+            const targetGateY = Math.max(-260, this.gateStartOffsetY - rawLift);
+
+            if (targetGateY < this.gateY) {
+              this.gateY += (targetGateY - this.gateY) * Math.min(1, dt * 16);
+              const step = Math.floor(Math.abs(this.gateY) / 45);
+              if (step > this.gateLastTickStep) {
+                this.gateLastTickStep = step;
+                SoundFX.playGateTick();
+              }
+            }
+
+            if (h.vy < -340 && this.gateY < -35) {
+              this.gateY -= 260 * dt;
+            }
+
+            this.gateWobble = Math.max(this.gateWobble, Math.abs(h.x - this.gateGrabStartX));
+
+            if (this.gateY <= -118) {
+              this.gateAutoCompleting = true;
+              SoundFX.playGatePull(true);
+            }
+          }
+        } else {
+          if (this.gateY < 0 && this.gateY > -118) {
+            this.gateY = Math.min(0, this.gateY + 25 * dt);
+          }
+        }
+      },
+
+      updateFightPhase(dt) {
         if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
           this.c1.walkCycle += dt * 3;
           this.c2.walkCycle += dt * 3;
           return;
         }
+
         if (this.foulPauseTimer > 0) {
           this.foulPauseTimer -= dt;
           return;
         }
+
         if (this.foulGraceTimer > 0) {
           this.foulGraceTimer -= dt;
         } else {
-          function inRedBox(hand) {
-            var activeCheck = input.useWebcam ? hand.visible : (hand.pinching || hand.speed > 420);
+          const inRedBox = (hand) => {
+            const activeCheck = input.useWebcam
+              ? hand.visible
+              : (hand.visible && (hand.pinching || hand.smoothSpeed > 560));
             return activeCheck &&
-              hand.x > BOX.x + 15 && hand.x < BOX.x + BOX.w - 15 &&
-              hand.y > BOX.y + 15 && hand.y < BOX.y + BOX.h - 15;
+              hand.x > BOX.x + 22 && hand.x < BOX.x + BOX.w - 22 &&
+              hand.y > BOX.y + 22 && hand.y < BOX.y + BOX.h - 22;
+          };
+          if (inRedBox(input.p1)) {
+            this.triggerFoul("p1");
+            return;
           }
-          if (inRedBox(input.p1)) { this.triggerFoul("p1"); return; }
-          if (input.is2P && inRedBox(input.p2)) { this.triggerFoul("p2"); return; }
+          if (input.is2P && inRedBox(input.p2)) {
+            this.triggerFoul("p2");
+            return;
+          }
         }
 
-        var c1 = this.c1;
-        var c2 = this.c2;
-        var dist = c2.x - c1.x;
+        const c1 = this.c1;
+        const c2 = this.c2;
+        const dist = c2.x - c1.x;
 
         c1.facing = 1;
         c2.facing = -1;
@@ -2684,8 +2823,8 @@ var ADMIN_MODE = false;
         c2.walkCycle += dt * 11;
 
         if (dist > 118) {
-          var s1 = 90 + c1.data.hidden.speed * 1.1 + (c1.isOpenJaw() ? 35 : 0);
-          var s2 = 90 + c2.data.hidden.speed * 1.1 + (c2.isOpenJaw() ? 35 : 0);
+          const s1 = 90 + c1.data.hidden.speed * 1.1 + (c1.isOpenJaw() ? 35 : 0);
+          const s2 = 90 + c2.data.hidden.speed * 1.1 + (c2.isOpenJaw() ? 35 : 0);
           c1.x += s1 * dt;
           c2.x -= s2 * dt;
           c1.mood = c1.isOpenJaw() ? "fired" : "calm";
@@ -2695,11 +2834,12 @@ var ADMIN_MODE = false;
           if (c1.actionTimer <= 0) {
             c1.actionTimer = 0.58 + Math.random() * 0.35;
 
-            var atk1 = (c1.data.hidden.power * 0.6 + c1.spirit * 0.35 + c1.calmBonus) * (0.82 + Math.random() * 0.36);
-            var atk2 = (c2.data.hidden.power * 0.6 + c2.spirit * 0.35 + c2.calmBonus) * (0.82 + Math.random() * 0.36);
-            var chirp1 = c1.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
-            var chirp2 = c2.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
-            var midX = (c1.x + c2.x) * 0.5;
+            const atk1 = (c1.data.hidden.power * 0.6 + c1.spirit * 0.35 + c1.calmBonus) * (0.82 + Math.random() * 0.36);
+            const atk2 = (c2.data.hidden.power * 0.6 + c2.spirit * 0.35 + c2.calmBonus) * (0.82 + Math.random() * 0.36);
+            const chirp1 = c1.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
+            const chirp2 = c2.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
+
+            const midX = (c1.x + c2.x) * 0.5;
             this.shakeTimer = 0.16;
 
             if (Math.random() < 0.36) {
@@ -2719,7 +2859,7 @@ var ADMIN_MODE = false;
                 this.addMangaSFX("嘶——！氣勢壓制！", c2.x, c2.y - 76, "#f59e0b", 28);
               }
             } else {
-              var heavy = Math.abs(atk1 - atk2) > 16;
+              const heavy = Math.abs(atk1 - atk2) > 16;
               SoundFX.playClash(heavy);
               c1.jawOpen = 1;
               c2.jawOpen = 1;
@@ -2751,14 +2891,14 @@ var ADMIN_MODE = false;
         }
       },
 
-      finishRound: function (winner, reason) {
+      finishRound(winner, reason) {
         this.wins[winner]++;
         this.roundWinner = winner;
-        var winName = winner === "p1" ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0];
-        this.roundWinReason = "【" + winName + "】拿下第 " + this.round + " 回合！" + reason;
+        const winName = winner === "p1" ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0];
+        this.roundWinReason = `【${winName}】拿下第 ${this.round} 回合！${reason}`;
 
-        var winC = winner === "p1" ? this.c1 : this.c2;
-        var loseC = winner === "p1" ? this.c2 : this.c1;
+        const winC = winner === "p1" ? this.c1 : this.c2;
+        const loseC = winner === "p1" ? this.c2 : this.c1;
         winC.mood = "victory";
         winC.wingBuzz = 1;
         loseC.mood = "scared";
@@ -2766,39 +2906,43 @@ var ADMIN_MODE = false;
         loseC.facing = winner === "p1" ? 1 : -1;
 
         SoundFX.playChirp(winC.data.hidden.pitch, 5);
-        this.addMangaSFX("第 " + this.round + " 回勝出！！", winC.x, winC.y - 82, "#2a9d8f", 38);
+        this.addMangaSFX(`第 ${this.round} 回勝出！！`, winC.x, winC.y - 82, "#2a9d8f", 38);
         this.setPhase("ROUND_END");
       },
 
-      render: function () {
+      render() {
         ctx.save();
+        // Crisp Retina DPR transform
+        ctx.setTransform(canvasDPR, 0, 0, canvasDPR, 0, 0);
+
         if (this.shakeTimer > 0) {
-          var mag = this.shakeTimer * 18;
+          const mag = this.shakeTimer * 18;
           ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
         }
 
         this.drawBackground();
+
         if (this.phase !== "MENU" && this.phase !== "SELECT") {
           this.drawTopScoreboard();
         }
+
         if (this.phase === "WEIGH_IN") {
           this.drawWeighInScene();
         } else if (this.phase !== "MENU" && this.phase !== "SELECT") {
           this.drawAcrylicArena();
         }
 
-        if (this.phase === "WALK" || this.phase === "TEASE" || this.phase === "GATE_PULL" || this.phase === "FIGHT") {
+        if (["WALK", "TEASE", "GATE_PULL", "FIGHT"].includes(this.phase)) {
           this.drawHandIndicator(input.p1, "#e63946", "P1");
           if (input.is2P) this.drawHandIndicator(input.p2, "#2a9d8f", "P2");
         }
 
-        for (var i = 0; i < this.effects.length; i++) {
-          var ef = this.effects[i];
+        for (const ef of this.effects) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, Math.min(1, ef.life * 1.4));
           ctx.translate(ef.x, ef.y);
           ctx.rotate(ef.rot);
-          ctx.font = "900 " + ef.size + "px 'Noto Sans TC'";
+          ctx.font = `900 ${ef.size}px 'Noto Sans TC'`;
           ctx.textAlign = "center";
           ctx.lineWidth = 7;
           ctx.strokeStyle = "#171717";
@@ -2807,11 +2951,12 @@ var ADMIN_MODE = false;
           ctx.fillText(ef.text, 0, 0);
           ctx.restore();
         }
+
         ctx.restore();
       },
 
-      drawBackground: function () {
-        var bgGrad = ctx.createLinearGradient(0, 0, 0, VH);
+      drawBackground() {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, VH);
         bgGrad.addColorStop(0, "#3b2c20");
         bgGrad.addColorStop(0.32, "#7c5b3b");
         bgGrad.addColorStop(1, "#cfa977");
@@ -2820,18 +2965,19 @@ var ADMIN_MODE = false;
 
         if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
           ctx.save();
-          ctx.globalAlpha = 0.58;
+          ctx.globalAlpha = 0.52;
           ctx.translate(VW, 0);
           ctx.scale(-1, 1);
           ctx.drawImage(input.video, 0, 0, VW, VH * 0.62);
           ctx.restore();
-          ctx.fillStyle = "rgba(253, 246, 227, 0.12)";
+
+          ctx.fillStyle = "rgba(253, 246, 227, 0.14)";
           ctx.fillRect(0, 0, VW, VH * 0.62);
         }
 
         ctx.strokeStyle = "rgba(59, 44, 32, 0.25)";
         ctx.lineWidth = 2;
-        for (var px = 60; px < VW; px += 92) {
+        for (let px = 60; px < VW; px += 92) {
           ctx.beginPath();
           ctx.moveTo(px, 190);
           ctx.lineTo(px + (px - VW * 0.5) * 0.25, VH);
@@ -2839,9 +2985,9 @@ var ADMIN_MODE = false;
         }
       },
 
-      drawTopScoreboard: function () {
-        var p1Name = this.picks.p1 ? this.picks.p1.name.split("・")[0] : "P1";
-        var p2Name = this.picks.p2 ? this.picks.p2.name.split("・")[0] : "P2";
+      drawTopScoreboard() {
+        const p1Name = this.picks.p1 ? this.picks.p1.name.split("・")[0] : "P1";
+        const p2Name = this.picks.p2 ? this.picks.p2.name.split("・")[0] : "P2";
 
         ctx.fillStyle = "#fff9eb";
         ctx.strokeStyle = "#171717";
@@ -2850,8 +2996,8 @@ var ADMIN_MODE = false;
         ctx.fillStyle = "#e63946";
         ctx.font = "900 18px 'Noto Sans TC'";
         ctx.textAlign = "left";
-        ctx.fillText("P1 " + p1Name, 40, 48);
-        for (var i = 0; i < 2; i++) {
+        ctx.fillText(`P1 ${p1Name}`, 40, 48);
+        for (let i = 0; i < 2; i++) {
           ctx.beginPath();
           ctx.arc(262 + i * 24, 42, 8, 0, Math.PI * 2);
           ctx.fillStyle = i < this.wins.p1 ? "#e63946" : "#e5e7eb";
@@ -2864,7 +3010,7 @@ var ADMIN_MODE = false;
         ctx.fillStyle = "#fbbf24";
         ctx.font = "900 20px 'Noto Sans TC'";
         ctx.textAlign = "center";
-        ctx.fillText("第 " + this.round + " 回・三戰兩勝", VW * 0.5, 49);
+        ctx.fillText(`第 ${this.round} 回・三戰兩勝`, VW * 0.5, 49);
 
         ctx.fillStyle = "#fff9eb";
         ctx.strokeStyle = "#171717";
@@ -2872,18 +3018,17 @@ var ADMIN_MODE = false;
         ctx.fillStyle = "#2a9d8f";
         ctx.font = "900 18px 'Noto Sans TC'";
         ctx.textAlign = "right";
-        ctx.fillText((input.is2P ? "P2 " : "AI ") + p2Name, VW - 40, 48);
-        for (var j = 0; j < 2; j++) {
+        ctx.fillText(`${input.is2P ? "P2" : "AI"} ${p2Name}`, VW - 40, 48);
+        for (let i = 0; i < 2; i++) {
           ctx.beginPath();
-          ctx.arc(VW - 286 + j * 24, 42, 8, 0, Math.PI * 2);
-          ctx.fillStyle = j < this.wins.p2 ? "#2a9d8f" : "#e5e7eb";
+          ctx.arc(VW - 286 + i * 24, 42, 8, 0, Math.PI * 2);
+          ctx.fillStyle = i < this.wins.p2 ? "#2a9d8f" : "#e5e7eb";
           ctx.fill();
           ctx.stroke();
         }
       },
 
-      drawWeighInScene: function () {
-        var self = this;
+      drawWeighInScene() {
         ctx.save();
         ctx.translate(VW * 0.5, 430);
 
@@ -2902,10 +3047,10 @@ var ADMIN_MODE = false;
         ctx.fillRect(-280, -10, 560, 20);
         ctx.strokeRect(-280, -10, 560, 20);
 
-        function drawTray(tx, cricketData, facing) {
+        const drawTray = (tx, cricketData, facing) => {
           ctx.save();
           ctx.translate(tx, 10);
-          ctx.rotate(-self.weighTilt);
+          ctx.rotate(-this.weighTilt);
           ctx.strokeStyle = "#171717";
           ctx.lineWidth = 3;
           ctx.beginPath();
@@ -2917,9 +3062,9 @@ var ADMIN_MODE = false;
           ctx.ellipse(0, 115, 76, 16, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          drawComicCricket(ctx, cricketData, { x: 0, y: 84, facing: facing, scale: 1.0, mood: "calm", walkCycle: self.phaseTimer * 3 });
+          drawComicCricket(ctx, cricketData, { x: 0, y: 84, facing, scale: 1.0, mood: "calm", walkCycle: this.phaseTimer * 3 });
           ctx.restore();
-        }
+        };
 
         drawTray(-255, this.picks.p1, 1);
         drawTray(255, this.picks.p2, -1);
@@ -2933,12 +3078,128 @@ var ADMIN_MODE = false;
         ctx.font = "900 24px 'Noto Sans TC'";
         ctx.textAlign = "center";
         ctx.fillText("⚖️ 賽前盲秤過磅・量級配對通過！", 0, -254);
+
         ctx.restore();
       },
 
-      drawAcrylicArena: function () {
+      drawTeaseGuides(c, grass, isHuman) {
+        const zone = c.getTeaseZone();
+        const open = c.isOpenJaw();
+        const prog = Math.min(1, Math.max(0, (c.spirit - 20) / 55));
+        const pulse = Math.sin(performance.now() * 0.008) * 5;
+
         ctx.save();
-        ctx.fillStyle = "rgba(255, 250, 238, 0.86)";
+
+        if (isHuman) {
+          ctx.beginPath();
+          ctx.arc(zone.x, zone.y, 64 + (open ? 0 : pulse * 0.6), 0, Math.PI * 2);
+          ctx.fillStyle = open
+            ? "rgba(239, 68, 68, 0.14)"
+            : (grass.inZone ? "rgba(34, 197, 94, 0.22)" : "rgba(250, 204, 21, 0.18)");
+          ctx.fill();
+          ctx.setLineDash([8, 6]);
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = open ? "#ef4444" : (grass.inZone ? "#16a34a" : "#d97706");
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (prog > 0.02) {
+            ctx.beginPath();
+            ctx.arc(zone.x, zone.y, 70, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+            ctx.strokeStyle = open ? "#e63946" : "#22c55e";
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          if (!open) {
+            const swayX = Math.sin(performance.now() * 0.0045) * 26;
+            ctx.fillStyle = "#171717";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.font = "900 14px 'Noto Sans TC'";
+            ctx.textAlign = "center";
+            const hintText = grass.inZone
+              ? (grass.smoothSpeed > 840 ? "⚠️ 太快了！放慢輕刷" : "↔ 慢慢左右輕刷觸鬚！")
+              : "🌿 滑進／按住綠圈輕刷";
+            ctx.strokeText(hintText, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
+            ctx.fillStyle = grass.smoothSpeed > 840 ? "#dc2626" : (grass.inZone ? "#15803d" : "#b45309");
+            ctx.fillText(hintText, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
+
+            if (!grass.inZone || grass.smoothSpeed < 25) {
+              ctx.strokeStyle = "#15803d";
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(zone.x - 24 + swayX * 0.4, zone.y - 44);
+              ctx.lineTo(zone.x + 24 + swayX * 0.4, zone.y - 44);
+              ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = "#e63946";
+            ctx.strokeStyle = "#171717";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(zone.x - 68, zone.y - 102, 136, 30, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "900 15px 'Noto Sans TC'";
+            ctx.textAlign = "center";
+            ctx.fillText("🔥 開牙完成！", zone.x, zone.y - 82);
+          }
+
+          // Live Brushing Pace / Rhythm Gauge
+          const barW = 240;
+          const barH = 16;
+          const barX = c.side === "p1" ? BOX.x + 88 : BOX.midX + 88;
+          const barY = BOX.y + 38;
+
+          ctx.fillStyle = "#171717";
+          ctx.font = "900 13px 'Noto Sans TC'";
+          ctx.textAlign = "left";
+          ctx.fillText("逗弄力道：", barX, barY - 8);
+          ctx.textAlign = "right";
+          const paceState = !grass.inZone
+            ? "未碰到觸鬚"
+            : (grass.smoothSpeed < 22 ? "太靜止（輕微晃動）" : grass.smoothSpeed <= 840 ? "✅ 剛好！戰意升溫中" : "⚠️ 太猛！慢一點");
+          ctx.fillStyle = !grass.inZone ? "#78716c" : (grass.smoothSpeed >= 22 && grass.smoothSpeed <= 840 ? "#15803d" : "#dc2626");
+          ctx.fillText(paceState, barX + barW, barY - 8);
+
+          ctx.fillStyle = "#e7e5e4";
+          ctx.strokeStyle = "#171717";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.fill();
+
+          ctx.fillStyle = "#86efac";
+          ctx.fillRect(barX + barW * 0.08, barY + 2, barW * 0.70, barH - 4);
+          ctx.fillStyle = "#fca5a5";
+          ctx.fillRect(barX + barW * 0.78, barY + 2, barW * 0.21, barH - 4);
+
+          ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.stroke();
+
+          const normSpd = Math.min(1, grass.smoothSpeed / 1050);
+          const needleX = barX + normSpd * barW;
+          ctx.fillStyle = "#171717";
+          ctx.beginPath();
+          ctx.arc(needleX, barY + barH * 0.5, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(needleX, barY + barH * 0.5, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = open ? "#e63946" : "#57534e";
+          ctx.font = "900 13px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.fillText(open ? "🔥 對手已開牙！" : "對手正在撩撥中…", c.x, BOX.y + 38);
+        }
+
+        ctx.restore();
+      },
+
+      drawAcrylicArena() {
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 250, 238, 0.88)";
         ctx.strokeStyle = "#171717";
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -2954,6 +3215,22 @@ var ADMIN_MODE = false;
         ctx.moveTo(BOX.x + 3, BOX.floorY - 22);
         ctx.lineTo(BOX.x + BOX.w - 3, BOX.floorY - 22);
         ctx.stroke();
+
+        if (this.phase === "WALK") {
+          ctx.fillStyle = "rgba(42, 157, 143, 0.14)";
+          ctx.beginPath();
+          ctx.roundRect(BOX.x + 36, BOX.y + 24, BOX.w * 0.5 - 72, 34, 10);
+          ctx.fill();
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "900 14px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.fillText("👈 慢慢左右滑動，帶愛蟲散步 👉", BOX.x + BOX.w * 0.25, BOX.y + 46);
+        }
+
+        if (this.phase === "TEASE" && this.c1 && this.c2) {
+          this.drawTeaseGuides(this.c1, this.grass1, true);
+          this.drawTeaseGuides(this.c2, this.grass2, input.is2P);
+        }
 
         if (this.c1) {
           drawComicCricket(ctx, this.c1.data, {
@@ -2976,27 +3253,79 @@ var ADMIN_MODE = false;
         }
 
         if (this.phase !== "FIGHT" && this.phase !== "ROUND_END") {
-          var gy = BOX.y + this.gateY;
-          ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+          const gy = BOX.y + this.gateY;
+
+          if (this.phase === "GATE_PULL") {
+            const liftPct = Math.min(100, Math.round((Math.abs(this.gateY) / 118) * 100));
+            const pulse = 0.22 + Math.sin(performance.now() * 0.01) * 0.08;
+
+            ctx.fillStyle = this.gateGrabbed
+              ? "rgba(34, 197, 94, 0.22)"
+              : `rgba(230, 57, 70, ${pulse})`;
+            ctx.strokeStyle = this.gateGrabbed ? "#16a34a" : "#e63946";
+            ctx.lineWidth = 3.5;
+            ctx.setLineDash([10, 8]);
+            ctx.beginPath();
+            ctx.roundRect(BOX.midX - 95, BOX.y - 36, 190, BOX.h + 44, 16);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const chevShift = (performance.now() * 0.07) % 36;
+            ctx.strokeStyle = this.gateGrabbed ? "#15803d" : "#e63946";
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            for (let k = 0; k < 3; k++) {
+              const cy = BOX.y + 160 - k * 42 - chevShift;
+              if (cy > BOX.y - 30) {
+                ctx.beginPath();
+                ctx.moveTo(BOX.midX - 24, cy + 12);
+                ctx.lineTo(BOX.midX, cy - 6);
+                ctx.lineTo(BOX.midX + 24, cy + 12);
+                ctx.stroke();
+              }
+            }
+
+            ctx.fillStyle = this.gateGrabbed ? "#15803d" : "#171717";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(BOX.midX - 190, BOX.y - 98, 380, 44, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#fde047";
+            ctx.font = "900 17px 'Noto Sans TC'";
+            ctx.textAlign = "center";
+            const gatePrompt = this.gateAutoCompleting
+              ? "⚡ 抽閘開戰！！"
+              : this.gateGrabbed
+                ? `✅ 已抓穩！繼續往上滑 (${liftPct}%)`
+                : (input.useWebcam ? "✋ 手移進中央發光框 → 往上舉起！" : "👆 按住中央發光框 → 往上拉一小段！");
+            ctx.fillText(gatePrompt, BOX.midX, BOX.y - 70);
+          }
+
+          ctx.fillStyle = "rgba(186, 230, 253, 0.62)";
           ctx.strokeStyle = "#0284c7";
           ctx.lineWidth = 3.5;
-          ctx.fillRect(BOX.midX - 7, gy, 14, BOX.h);
-          ctx.strokeRect(BOX.midX - 7, gy, 14, BOX.h);
+          ctx.fillRect(BOX.midX - 8, gy, 16, BOX.h);
+          ctx.strokeRect(BOX.midX - 8, gy, 16, BOX.h);
 
-          ctx.fillStyle = this.phase === "GATE_PULL" ? "#e63946" : "#fbbf24";
+          ctx.fillStyle = this.phase === "GATE_PULL" ? (this.gateGrabbed ? "#16a34a" : "#e63946") : "#fbbf24";
           ctx.strokeStyle = "#171717";
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.roundRect(BOX.midX - 42, gy - 26, 84, 28, 8);
+          ctx.roundRect(BOX.midX - 54, gy - 30, 108, 32, 10);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = this.phase === "GATE_PULL" ? "#ffffff" : "#171717";
-          ctx.font = "900 13px 'Noto Sans TC'";
+          ctx.font = "900 14px 'Noto Sans TC'";
           ctx.textAlign = "center";
-          ctx.fillText(this.phase === "GATE_PULL" ? "⬆️ 向上抽閘" : "中央隔板", BOX.midX, gy - 8);
+          ctx.fillText(this.phase === "GATE_PULL" ? "⬆️ 往上抽開" : "中央隔板", BOX.midX, gy - 9);
         }
 
-        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
         ctx.beginPath();
         ctx.moveTo(BOX.x + 40, BOX.y + 4);
         ctx.lineTo(BOX.x + 110, BOX.y + 4);
@@ -3006,158 +3335,187 @@ var ADMIN_MODE = false;
         ctx.fill();
 
         if (this.phase === "FIGHT") {
-          var pulse = 0.55 + Math.sin(performance.now() * 0.014) * 0.45;
-          ctx.strokeStyle = "rgba(230, 57, 70, " + pulse + ")";
+          const pulse = 0.55 + Math.sin(performance.now() * 0.014) * 0.45;
+          ctx.strokeStyle = `rgba(230, 57, 70, ${pulse})`;
           ctx.lineWidth = 7;
           ctx.setLineDash([18, 12]);
           ctx.strokeRect(BOX.x - 6, BOX.y - 6, BOX.w + 12, BOX.h + 12);
           ctx.setLineDash([]);
 
           ctx.fillStyle = "#e63946";
-          ctx.beginPath(); ctx.roundRect(BOX.midX - 165, BOX.y - 22, 330, 32, 10); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(BOX.midX - 175, BOX.y - 22, 350, 32, 10); ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.font = "900 15px 'Noto Sans TC'";
           ctx.textAlign = "center";
           ctx.fillText(
-            this.foulGraceTimer > 0 ? "🙌 請速將雙手移出紅框！" : "🚫 禁手警戒中！越線將拍照判犯規",
+            this.foulGraceTimer > 0
+              ? `🙌 手請放開離開紅框 (${Math.ceil(this.foulGraceTimer)}s)`
+              : "🚫 禁手警戒中！點擊／越線將拍照判犯規",
             BOX.midX, BOX.y - 1
           );
         }
 
         if (this.phase === "WALK" || this.phase === "TEASE") {
-          var limit = this.phase === "WALK" ? 5.5 : (this.round === 1 ? 10.5 : 7.5);
-          var rem = Math.max(0, Math.ceil(limit - this.phaseTimer));
+          const limit = this.phase === "WALK" ? 5.0 : (this.round === 1 ? 18.0 : 13.0);
+          const rem = Math.max(0, Math.ceil(limit - this.phaseTimer));
           ctx.fillStyle = "#171717";
-          ctx.beginPath(); ctx.roundRect(BOX.midX - 78, BOX.y + BOX.h + 12, 156, 36, 10); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(BOX.midX - 88, BOX.y + BOX.h + 12, 176, 36, 10); ctx.fill();
           ctx.fillStyle = "#fde047";
           ctx.font = "900 17px 'Noto Sans TC'";
           ctx.textAlign = "center";
-          ctx.fillText((this.phase === "WALK" ? "溜蟀" : "撩撥") + "倒數 " + rem + "s", BOX.midX, BOX.y + BOX.h + 36);
+          ctx.fillText(`${this.phase === "WALK" ? "溜蟀" : "逗弄"}倒數 ${rem}s`, BOX.midX, BOX.y + BOX.h + 36);
         }
+
         ctx.restore();
       },
 
-      drawHandIndicator: function (hand, color, label) {
-        if (!hand.visible && input.useWebcam) return;
+      drawHandIndicator(hand, color, label) {
+        if (!hand.visible) return;
         ctx.save();
         ctx.translate(hand.x, hand.y);
-        ctx.fillStyle = hand.pinching ? color : "rgba(255,255,255,0.85)";
+
+        ctx.fillStyle = hand.pinching ? color : "rgba(255,255,255,0.9)";
         ctx.strokeStyle = "#171717";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, 0, hand.pinching ? 15 : 19, 0, Math.PI * 2);
+        ctx.arc(0, 0, hand.pinching ? 16 : 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = hand.pinching ? "#ffffff" : "#171717";
         ctx.font = "900 11px 'Noto Sans TC'";
         ctx.textAlign = "center";
-        ctx.fillText(hand.pinching ? "捏" : label, 0, 4);
+        const iconText = this.phase === "TEASE"
+          ? (hand.pinching && hand.pointerType === "mouse" ? "慢" : "🌿")
+          : this.phase === "GATE_PULL"
+            ? (this.gateGrabbed ? "⬆️" : "✋")
+            : (hand.pinching ? "按" : label);
+        ctx.fillText(iconText, 0, 4);
         ctx.restore();
       }
     };
 
     /*************************************************************************
-     * 10. DRAFT UI, LEADERBOARD & VICTORY POSTER
+     * 9. DRAFT UI (FAST CLASS-TOGGLE HIGHLIGHT FOR SNAPPY iPad TAP) & POSTER
      *************************************************************************/
-    function findCricketById(id) {
-      for (var i = 0; i < CRICKET_ROSTER.length; i++) {
-        if (CRICKET_ROSTER[i].id === id) return CRICKET_ROSTER[i];
-      }
-      return CRICKET_ROSTER[0];
+    let draftCardsBuilt = false;
+
+    function buildDraftCardsOnce() {
+      const grid = document.getElementById("cricketGrid");
+      grid.innerHTML = "";
+
+      CRICKET_ROSTER.forEach((c) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.dataset.cricketId = c.id;
+        card.className = "draft-card relative bg-[#fdf6e3] border-[2.5px] border-[#2b1d14] rounded-xl p-1 flex flex-col items-center text-center shadow-[2px_2px_0_#2b1d14] cursor-pointer transition-transform active:scale-95";
+
+        const title = document.createElement("div");
+        title.className = "w-full bg-[#efe1c2] border border-[#8c6b43] rounded-md px-1 py-0.5 font-black text-[10px] sm:text-[11px] text-[#2b1d14] leading-tight truncate";
+        title.textContent = c.name;
+
+        const species = document.createElement("div");
+        species.className = "draft-species text-[9px] sm:text-[10px] font-bold text-[#6b4f35] mt-0.5 truncate w-full";
+        species.textContent = c.species;
+
+        const thumb = document.createElement("canvas");
+        thumb.width = 180;
+        thumb.height = 104;
+        thumb.className = "w-full h-14 sm:h-16 block rounded-lg bg-[#f9f1df] border border-[#c7b290] mt-0.5 object-contain";
+        const tctx = thumb.getContext("2d");
+        drawComicCricket(tctx, c, {
+          x: 90, y: 66, facing: 1, scale: 0.68, mood: "calm", walkCycle: 0
+        });
+
+        card.appendChild(title);
+        card.appendChild(species);
+        card.appendChild(thumb);
+
+        card.addEventListener("click", () => {
+          if (card.disabled) return;
+          SoundFX.init();
+          Game.hoveredId = null;
+          Game.inspectedId = c.id;
+          syncDraftCardStates();
+          updateLoupeInspector(c);
+        });
+
+        card.addEventListener("pointerenter", (e) => {
+          if (e.pointerType === "mouse" && !card.disabled && Game.inspectedId !== c.id) {
+            Game.hoveredId = c.id;
+            updateLoupeInspector(c);
+          }
+        });
+        card.addEventListener("pointerleave", (e) => {
+          if (e.pointerType === "mouse" && Game.hoveredId === c.id) {
+            Game.hoveredId = null;
+            const curSelected = CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0];
+            updateLoupeInspector(curSelected);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+
+      draftCardsBuilt = true;
+    }
+
+    function syncDraftCardStates() {
+      const badge = document.getElementById("selectTurnBadge");
+      badge.textContent = Game.draftStep === "p1"
+        ? `P1 挑將（${CRICKET_ROSTER.length} 隻）`
+        : `P2 挑將（${CRICKET_ROSTER.length} 隻）`;
+      badge.style.backgroundColor = Game.draftStep === "p1" ? "#e63946" : "#2a9d8f";
+
+      document.querySelectorAll(".draft-card").forEach((card) => {
+        const cid = card.dataset.cricketId;
+        const cricket = CRICKET_ROSTER.find(x => x.id === cid);
+        const isPickedByP1 = Boolean(Game.picks.p1 && Game.picks.p1.id === cid);
+        const isSelected = Game.inspectedId === cid;
+
+        card.disabled = isPickedByP1;
+        card.classList.toggle("ring-4", isSelected);
+        card.classList.toggle("ring-[#f4a261]", isSelected);
+        card.classList.toggle("bg-[#fffbeb]", isSelected);
+        card.classList.toggle("bg-[#fdf6e3]", !isSelected);
+        card.classList.toggle("opacity-45", isPickedByP1);
+        card.classList.toggle("cursor-not-allowed", isPickedByP1);
+
+        const sp = card.querySelector(".draft-species");
+        if (sp && cricket) sp.textContent = isPickedByP1 ? "P1 已選定" : cricket.species;
+      });
     }
 
     function renderDraftUI() {
-      var grid = document.getElementById("cricketGrid");
-      var prevScroll = grid.scrollTop;
-      grid.innerHTML = "";
-
-      var badge = document.getElementById("selectTurnBadge");
-      badge.textContent = Game.draftStep === "p1"
-        ? "P1 相蟲挑將（共 " + CRICKET_ROSTER.length + " 隻）"
-        : "P2 相蟲挑將（共 " + CRICKET_ROSTER.length + " 隻）";
-      badge.style.backgroundColor = Game.draftStep === "p1" ? "#e63946" : "#2a9d8f";
-
-      for (var i = 0; i < CRICKET_ROSTER.length; i++) {
-        (function (c) {
-          var isPickedByP1 = Game.picks.p1 && Game.picks.p1.id === c.id;
-          var card = document.createElement("button");
-          card.type = "button";
-          card.disabled = isPickedByP1;
-          card.className = "relative bg-[#fdf6e3] border-[3px] border-[#2b1d14] rounded-xl p-1.5 flex flex-col items-center text-center transition-transform hover:-translate-y-0.5 shadow-[2px_2px_0_#2b1d14] " +
-            (Game.inspectedId === c.id ? "ring-4 ring-[#f4a261] bg-[#fffbeb] " : "") +
-            (isPickedByP1 ? "opacity-45 cursor-not-allowed" : "cursor-pointer");
-
-          var title = document.createElement("div");
-          title.className = "w-full bg-[#efe1c2] border border-[#8c6b43] rounded-md px-1 py-0.5 font-black text-[11px] sm:text-xs text-[#2b1d14] leading-tight truncate";
-          title.textContent = c.name;
-
-          var species = document.createElement("div");
-          species.className = "text-[10px] font-bold text-[#6b4f35] mt-0.5";
-          species.textContent = isPickedByP1 ? "P1 已選定" : c.species;
-
-          var thumb = document.createElement("canvas");
-          thumb.width = 180;
-          thumb.height = 112;
-          thumb.className = "w-full h-20 sm:h-24 block rounded-lg bg-[#f9f1df] border border-[#c7b290] mt-1";
-          drawComicCricket(thumb.getContext("2d"), c, {
-            x: 90, y: 70, facing: 1, scale: 0.72, mood: "calm", walkCycle: 0
-          });
-
-          card.appendChild(title);
-          card.appendChild(species);
-          card.appendChild(thumb);
-
-          card.addEventListener("click", function () {
-            SoundFX.init();
-            Game.hoveredId = null;
-            Game.inspectedId = c.id;
-            updateLoupeInspector(c);
-            renderDraftUI();
-          });
-          card.addEventListener("mouseenter", function () {
-            if (!isPickedByP1 && Game.inspectedId !== c.id) {
-              Game.hoveredId = c.id;
-              updateLoupeInspector(c);
-            }
-          });
-          card.addEventListener("mouseleave", function () {
-            if (Game.hoveredId === c.id) {
-              Game.hoveredId = null;
-              updateLoupeInspector(findCricketById(Game.inspectedId));
-            }
-          });
-
-          grid.appendChild(card);
-        })(CRICKET_ROSTER[i]);
-      }
-
-      grid.scrollTop = prevScroll;
-      updateLoupeInspector(findCricketById(Game.inspectedId));
+      if (!draftCardsBuilt) buildDraftCardsOnce();
+      syncDraftCardStates();
+      const current = CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0];
+      updateLoupeInspector(current);
     }
 
     function updateLoupeInspector(cricket) {
       document.getElementById("loupeName").textContent = cricket.name;
       document.getElementById("loupeSpeciesTag").textContent = cricket.species || "江湖蟋蟀";
-      document.getElementById("loupeArchetypeTag").textContent = ARCHETYPE_LABELS[cricket.visual.archetype] || "江湖好手";
+      const archTag = document.getElementById("loupeArchetypeTag");
+      if (archTag) archTag.textContent = ARCHETYPE_LABELS[cricket.visual.archetype] || "江湖好手";
       document.getElementById("loupeWeightTag").textContent = cricket.weightClass;
-      document.getElementById("loupeVisualClue").textContent = "外觀筆記：" + cricket.visualClue;
-      document.getElementById("loupeRumor").textContent = "江湖傳聞：" + cricket.rumor;
+      document.getElementById("loupeVisualClue").textContent = `外觀：${cricket.visualClue}`;
+      document.getElementById("loupeRumor").textContent = `傳聞：${cricket.rumor}`;
 
-      var confirmBtn = document.getElementById("btnConfirmCricket");
-      var alreadyPicked = Game.picks.p1 && Game.picks.p1.id === cricket.id;
+      const confirmBtn = document.getElementById("btnConfirmCricket");
+      const alreadyPicked = Boolean(Game.picks.p1 && Game.picks.p1.id === cricket.id);
       confirmBtn.disabled = alreadyPicked;
       confirmBtn.textContent = Game.draftStep === "p1"
-        ? "派出【" + cricket.name.split("・")[0] + "】出戰！"
-        : "P2 派出【" + cricket.name.split("・")[0] + "】迎戰！";
+        ? `派【${cricket.name.split("・")[0]}】出戰！`
+        : `P2 派【${cricket.name.split("・")[0]}】迎戰！`;
 
       renderLoupeFrame(cricket);
     }
 
     function renderLoupeFrame(cricket) {
-      var lc = document.getElementById("loupeCanvas");
+      const lc = document.getElementById("loupeCanvas");
       if (!lc || !cricket) return;
-      var lctx = lc.getContext("2d");
+      const lctx = lc.getContext("2d");
       if (lc.width !== 380 || lc.height !== 240) {
         lc.width = 380;
         lc.height = 240;
@@ -3166,10 +3524,10 @@ var ADMIN_MODE = false;
 
       lctx.strokeStyle = "rgba(139, 105, 67, 0.16)";
       lctx.lineWidth = 1;
-      for (var gx = 0; gx < 380; gx += 26) {
+      for (let gx = 0; gx < 380; gx += 26) {
         lctx.beginPath(); lctx.moveTo(gx, 0); lctx.lineTo(gx, 240); lctx.stroke();
       }
-      for (var gy = 0; gy < 240; gy += 26) {
+      for (let gy = 0; gy < 240; gy += 26) {
         lctx.beginPath(); lctx.moveTo(0, gy); lctx.lineTo(380, gy); lctx.stroke();
       }
 
@@ -3184,16 +3542,15 @@ var ADMIN_MODE = false;
     }
 
     function generateVictoryPoster() {
-      var pc = document.getElementById("posterCanvas");
+      const pc = document.getElementById("posterCanvas");
       pc.width = 800;
       pc.height = 460;
-      var pctx = pc.getContext("2d");
+      const pctx = pc.getContext("2d");
 
-      var p1Won = Game.wins.p1 >= Game.wins.p2;
-      var winner = p1Won ? Game.picks.p1 : Game.picks.p2;
-      var loser = p1Won ? Game.picks.p2 : Game.picks.p1;
-      var names = getPlayerNames();
-      var winnerSide = p1Won ? names.p1 : names.p2;
+      const p1Won = Game.wins.p1 >= Game.wins.p2;
+      const winner = p1Won ? Game.picks.p1 : Game.picks.p2;
+      const loser = p1Won ? Game.picks.p2 : Game.picks.p1;
+      const winnerSide = p1Won ? "P1" : (input.is2P ? "P2" : "AI");
 
       pctx.fillStyle = "#fdf6e3";
       pctx.fillRect(0, 0, 800, 460);
@@ -3206,12 +3563,12 @@ var ADMIN_MODE = false;
       pctx.fillText("《開牙！江湖蟀王》今日壓克力擂台號外", 400, 60);
 
       pctx.fillStyle = "#e63946";
-      pctx.font = "900 26px 'Noto Sans TC'";
-      pctx.fillText("🏆 " + winnerSide + "【" + winner.name + "】豪取蟀王寶座！", 400, 122);
+      pctx.font = "900 28px 'Noto Sans TC'";
+      pctx.fillText(`🏆 ${winnerSide}【${winner.name}】豪取蟀王寶座！`, 400, 122);
 
       pctx.fillStyle = "#44403c";
       pctx.font = "700 16px 'Noto Sans TC'";
-      pctx.fillText("最終比數 " + Game.wins.p1 + " ： " + Game.wins.p2 + " ｜ " + Game.roundWinReason, 400, 152);
+      pctx.fillText(`最終比數 ${Game.wins.p1} ： ${Game.wins.p2} ｜ ${Game.roundWinReason}`, 400, 152);
 
       pctx.fillStyle = "#fffbeb";
       pctx.strokeStyle = "#171717";
@@ -3223,7 +3580,7 @@ var ADMIN_MODE = false;
       pctx.beginPath(); pctx.rect(32, 177, 426, 251); pctx.clip();
       pctx.translate(245, 315);
       pctx.fillStyle = "rgba(251, 191, 36, 0.25)";
-      for (var i = 0; i < 12; i++) {
+      for (let i = 0; i < 12; i++) {
         pctx.rotate(Math.PI / 6);
         pctx.beginPath(); pctx.moveTo(0, 0); pctx.lineTo(280, -25); pctx.lineTo(280, 25); pctx.closePath(); pctx.fill();
       }
@@ -3256,7 +3613,7 @@ var ADMIN_MODE = false;
         pctx.fillStyle = "#57534e";
         pctx.font = "900 17px 'Noto Sans TC'";
         pctx.textAlign = "center";
-        pctx.fillText("敗部特寫：" + loser.name.split("・")[0], 625, 206);
+        pctx.fillText(`敗部特寫：${loser.name.split("・")[0]}`, 625, 206);
         drawComicCricket(pctx, loser, {
           x: 625, y: 325, facing: -1, scale: 1.15, mood: "scared", surrender: true, walkCycle: 0
         });
@@ -3265,145 +3622,49 @@ var ADMIN_MODE = false;
         pctx.fillText("「下次溜蟀再穩一點一定贏回來！」", 625, 412);
       }
 
-      document.getElementById("resultSubtitle").textContent = "總局數 " + Game.wins.p1 + " : " + Game.wins.p2;
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function updateAdminSheetBar(sheetUrl, sheetName, rowCount, errMsg) {
-      if (!ADMIN_MODE) return;
-      var bar = document.getElementById("sheetInfoBar");
-      var link = document.getElementById("linkOpenSheet");
-      var hint = document.getElementById("sheetNameHint");
-      if (!bar || !link) return;
-      bar.classList.remove("hidden");
-      bar.classList.add("flex");
-
-      if (sheetUrl) {
-        link.href = sheetUrl;
-        link.textContent = "↗ 開啟試算表";
-        if (hint) {
-          var countText = typeof rowCount === "number" ? "（" + rowCount + " 筆）" : "";
-          hint.textContent = "📄 管理模式｜分頁：" + (sheetName || "對戰紀錄") + countText;
-        }
-      } else if (errMsg && hint) {
-        hint.textContent = "⚠️ 管理模式：" + errMsg;
-      }
-    }
-
-    function renderLeaderboardData(res) {
-      if (ADMIN_MODE) {
-        updateAdminSheetBar(res.sheetUrl, res.sheetName, res.summary ? res.summary.totalMatches : undefined, res.ok ? null : res.error);
-      }
-      document.getElementById("statTotalMatches").textContent = res.summary.totalMatches;
-      document.getElementById("statTotalFouls").textContent = res.summary.totalFouls;
-      document.getElementById("statTotalEggs").textContent = res.summary.totalFemaleEggs;
-
-      var playersEl = document.getElementById("listTopPlayers");
-      if (!res.topPlayers || res.topPlayers.length === 0) {
-        playersEl.innerHTML = '<div class="text-stone-400">尚無勝場紀錄，快去搶下首勝吧！</div>';
-      } else {
-        playersEl.innerHTML = res.topPlayers.map(function (p, idx) {
-          return '<div class="flex justify-between items-center border-b border-stone-200 py-1">' +
-            '<span>' + (idx + 1) + '. ' + escapeHtml(p.name) + '</span>' +
-            '<span class="bg-[#fde047] px-2 py-0.5 rounded-full text-[10px]">' + p.wins + ' 勝</span></div>';
-        }).join("");
-      }
-
-      var cricketsEl = document.getElementById("listTopCrickets");
-      if (!res.topCrickets || res.topCrickets.length === 0) {
-        cricketsEl.innerHTML = '<div class="text-stone-400">尚無愛蟲奪冠紀錄</div>';
-      } else {
-        cricketsEl.innerHTML = res.topCrickets.map(function (c, idx) {
-          return '<div class="flex justify-between items-center border-b border-stone-200 py-1">' +
-            '<span>' + (idx + 1) + '. ' + escapeHtml(c.name) + '</span>' +
-            '<span class="bg-[#d1fae5] px-2 py-0.5 rounded-full text-[10px]">' + c.wins + ' 冠</span></div>';
-        }).join("");
-      }
-
-      var recentEl = document.getElementById("listRecentMatches");
-      if (!res.recentMatches || res.recentMatches.length === 0) {
-        recentEl.innerHTML = '<div class="text-stone-400">尚無近期戰報</div>';
-      } else {
-        recentEl.innerHTML = res.recentMatches.map(function (m) {
-          var badge = m.femaleEgg
-            ? '<span class="bg-pink-100 text-pink-700 px-1.5 py-0.5 rounded">💘 雌蟲流局</span>'
-            : '<span class="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">🏆 ' + escapeHtml(m.winnerSide) + '（' + escapeHtml(m.winnerCricket) + '）</span>';
-          return '<div class="flex flex-wrap justify-between gap-1 border-b border-stone-200 pb-1">' +
-            '<span>[' + escapeHtml(m.time.slice(5, 16)) + '] ' + escapeHtml(m.p1Player) + '(' + escapeHtml(m.p1Cricket) + ') vs ' + escapeHtml(m.p2Player) + '(' + escapeHtml(m.p2Cricket) + ') [' + escapeHtml(m.score) + ']</span>' +
-            badge + '</div>';
-        }).join("");
-      }
-    }
-
-    function openLeaderboardModal() {
-      document.getElementById("overlayLeaderboard").classList.remove("hidden");
-      GasBridge.fetchLeaderboard();
+      // Mirror poster onto <img> so iPad users can long-press to save to Photos natively
+      const img = document.getElementById("posterImg");
+      if (img) img.src = pc.toDataURL("image/png");
+      document.getElementById("resultSubtitle").textContent = `總局數 ${Game.wins.p1} : ${Game.wins.p2}`;
     }
 
     /*************************************************************************
-     * 11. UI HELPERS & EVENT LISTENERS
+     * 10. UI HELPERS & EVENT LISTENERS
      *************************************************************************/
-    var toastTimer = null;
+    let toastTimer = null;
     function showToast(msg) {
-      var box = document.getElementById("toastBox");
+      const box = document.getElementById("toastBox");
       document.getElementById("toastContent").textContent = msg;
       box.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { box.classList.add("hidden"); }, 3200);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2600);
     }
 
     function setStatusUI(badge, text) {
       document.getElementById("phaseBadge").textContent = badge;
-      document.getElementById("instructionText").textContent = text;
+      const el = document.getElementById("instructionText");
+      el.textContent = text;
+      el.title = text;
     }
 
-    function getPlayerNames() {
-      var p1Input = document.getElementById("inputP1Name");
-      var p2Input = document.getElementById("inputP2Name");
-      var p1 = p1Input && p1Input.value.trim() ? p1Input.value.trim() : "無名蟲師P1";
-      var p2 = input.is2P
-        ? (p2Input && p2Input.value.trim() ? p2Input.value.trim() : "無名蟲師P2")
-        : "AI 電腦";
-      return { p1: p1, p2: p2 };
-    }
-
-    function savePlayerNames() {
-      try {
-        localStorage.setItem("cricket_p1_name", document.getElementById("inputP1Name").value.trim());
-        localStorage.setItem("cricket_p2_name", document.getElementById("inputP2Name").value.trim());
-      } catch (e) {}
-    }
-
-    function loadPlayerNames() {
-      try {
-        var n1 = localStorage.getItem("cricket_p1_name");
-        var n2 = localStorage.getItem("cricket_p2_name");
-        if (n1) document.getElementById("inputP1Name").value = n1;
-        if (n2) document.getElementById("inputP2Name").value = n2;
-      } catch (e) {}
-    }
-
-    document.getElementById("btnToggleCam").addEventListener("click", async function () {
+    document.getElementById("btnToggleCam").addEventListener("click", async () => {
       await SoundFX.init();
       if (input.useWebcam) {
         input.disableWebcam();
-        showToast("🖱️ 已切換為滑鼠／觸控體感模式");
+        showToast("🖱️ 已切換為滑鼠／iPad 觸控模式");
       } else {
         await input.enableWebcam();
       }
     });
 
-    document.getElementById("btnTogglePlayers").addEventListener("click", function () {
+    document.getElementById("btnSensitivity").addEventListener("click", () => {
+      input.cycleSensitivity();
+    });
+
+    document.getElementById("btnTogglePlayers").addEventListener("click", () => {
       input.is2P = !input.is2P;
-      document.getElementById("btnTogglePlayers").textContent = input.is2P ? "模式：2P 雙人同框" : "模式：1P vs AI";
-      showToast(input.is2P ? "👥 已切換 2P 模式：畫面左半為 P1、右半為 P2" : "🤖 已切換 1P vs AI 單人模式");
+      document.getElementById("btnTogglePlayers").textContent = input.is2P ? "模式：2P 同屏" : "模式：1P vs AI";
+      showToast(input.is2P ? "👥 已切換 2P：左右半邊支援雙指／雙手同時控制" : "🤖 已切換 1P vs AI 單人模式");
       if (Game.phase === "SELECT") {
         Game.draftStep = "p1";
         Game.picks = { p1: null, p2: null };
@@ -3411,67 +3672,48 @@ var ADMIN_MODE = false;
       }
     });
 
-    document.getElementById("btnToggleSound").addEventListener("click", async function () {
+    document.getElementById("btnToggleSound").addEventListener("click", async () => {
       await SoundFX.init();
       SoundFX.enabled = !SoundFX.enabled;
-      document.getElementById("btnToggleSound").textContent = SoundFX.enabled ? "🔊 音效開" : "🔇 音效關";
+      document.getElementById("btnToggleSound").textContent = SoundFX.enabled ? "🔊 音效" : "🔇 靜音";
     });
 
-    document.getElementById("btnShowGuide").addEventListener("click", function () {
+    document.getElementById("btnShowGuide").addEventListener("click", () => {
       document.getElementById("overlayGuide").classList.remove("hidden");
     });
 
-    document.getElementById("btnCloseGuide").addEventListener("click", function () {
+    document.getElementById("btnCloseGuide").addEventListener("click", () => {
       document.getElementById("overlayGuide").classList.add("hidden");
     });
 
-    document.getElementById("btnShowLeaderboard").addEventListener("click", openLeaderboardModal);
-    document.getElementById("btnOpenBoardFromResult").addEventListener("click", openLeaderboardModal);
-
-    document.getElementById("btnTestCloudWrite").addEventListener("click", function () {
-      GasBridge.testWriteRecord();
-    });
-
-    document.getElementById("btnRefreshBoard").addEventListener("click", function () {
-      GasBridge.fetchLeaderboard();
-    });
-
-    document.getElementById("btnCloseBoard").addEventListener("click", function () {
-      document.getElementById("overlayLeaderboard").classList.add("hidden");
-    });
-
-    document.getElementById("btnStartWebcam").addEventListener("click", async function () {
+    document.getElementById("btnStartWebcam").addEventListener("click", async () => {
       await SoundFX.init();
       await input.enableWebcam();
       Game.setPhase("SELECT");
     });
 
-    document.getElementById("btnStartMouse").addEventListener("click", async function () {
+    document.getElementById("btnStartMouse").addEventListener("click", async () => {
       await SoundFX.init();
       input.disableWebcam();
       Game.setPhase("SELECT");
     });
 
-    document.getElementById("btnConfirmCricket").addEventListener("click", function () {
+    document.getElementById("btnConfirmCricket").addEventListener("click", () => {
       SoundFX.init();
       SoundFX.playJawSnap();
-      var chosen = findCricketById(Game.inspectedId);
+      const chosen = CRICKET_ROSTER.find(c => c.id === Game.inspectedId);
       if (!chosen) return;
 
       if (Game.draftStep === "p1") {
         Game.picks.p1 = chosen;
         if (input.is2P) {
           Game.draftStep = "p2";
-          for (var i = 0; i < CRICKET_ROSTER.length; i++) {
-            if (CRICKET_ROSTER[i].id !== chosen.id) {
-              Game.inspectedId = CRICKET_ROSTER[i].id;
-              break;
-            }
-          }
+          const nextAvail = CRICKET_ROSTER.find(c => c.id !== chosen.id);
+          Game.inspectedId = nextAvail.id;
           renderDraftUI();
-          showToast("P1 選蟲完成！換 P2 挑選對手蟋蟀");
+          showToast("P1 選蟲完成！換 P2 挑選對手");
         } else {
-          var malePool = CRICKET_ROSTER.filter(function (c) { return c.id !== chosen.id && !c.isFemale; });
+          const malePool = CRICKET_ROSTER.filter(c => c.id !== chosen.id && !c.isFemale);
           Game.picks.p2 = malePool[Math.floor(Math.random() * malePool.length)];
           Game.setPhase("WEIGH_IN");
         }
@@ -3481,42 +3723,55 @@ var ADMIN_MODE = false;
       }
     });
 
-    document.getElementById("btnPhaseAction").addEventListener("click", function () {
+    document.getElementById("btnPhaseAction").addEventListener("click", () => {
       SoundFX.init();
       if (Game.phase === "WALK") {
         Game.setPhase("TEASE");
       } else if (Game.phase === "TEASE") {
         Game.setPhase("GATE_PULL");
       } else if (Game.phase === "GATE_PULL") {
+        Game.gateAutoCompleting = true;
         SoundFX.playGatePull(true);
-        Game.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 40);
-        Game.setPhase("FIGHT");
       }
     });
 
-    document.getElementById("btnRestart").addEventListener("click", function () {
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && Game.phase === "GATE_PULL") {
+        e.preventDefault();
+        SoundFX.init();
+        Game.gateAutoCompleting = true;
+        SoundFX.playGatePull(true);
+      } else if (e.code === "Enter" && Game.phase === "SELECT") {
+        const btn = document.getElementById("btnConfirmCricket");
+        if (btn && !btn.disabled) btn.click();
+      }
+    });
+
+    document.getElementById("btnRestart").addEventListener("click", () => {
       Game.setPhase("MENU");
     });
 
-    document.getElementById("btnRematch").addEventListener("click", function () {
+    document.getElementById("btnRematch").addEventListener("click", () => {
       Game.setPhase("SELECT");
     });
 
-    document.getElementById("btnDownloadPoster").addEventListener("click", function () {
-      var pc = document.getElementById("posterCanvas");
-      var link = document.createElement("a");
-      link.download = "江湖蟀王戰報_" + Date.now() + ".png";
+    document.getElementById("btnDownloadPoster").addEventListener("click", () => {
+      const pc = document.getElementById("posterCanvas");
+      const link = document.createElement("a");
+      link.download = `江湖蟀王戰報_${Date.now()}.png`;
       link.href = pc.toDataURL("image/png");
+      document.body.appendChild(link);
       link.click();
-      showToast("📸 戰報海報已下載！");
+      document.body.removeChild(link);
+      showToast("📸 已觸發下載（iPad 也可長按上方圖片儲存！）");
     });
 
     /*************************************************************************
-     * 12. MAIN ANIMATION LOOP
+     * 11. MAIN ANIMATION LOOP & VIEWPORT OBSERVERS
      *************************************************************************/
-    var lastTime = 0;
+    let lastTime = 0;
     function gameLoop(timestamp) {
-      var dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
       lastTime = timestamp;
 
       Game.update(dt);
@@ -3525,17 +3780,29 @@ var ADMIN_MODE = false;
       if (Game.phase === "MENU") {
         renderMenuShowcase();
       } else if (Game.phase === "SELECT") {
-        renderLoupeFrame(findCricketById(Game.hoveredId || Game.inspectedId));
+        const cur = CRICKET_ROSTER.find(x => x.id === (Game.hoveredId || Game.inspectedId));
+        if (cur) renderLoupeFrame(cur);
       }
 
       requestAnimationFrame(gameLoop);
     }
 
     function bootGame() {
-      if (window.__cricketGasCleanBooted) return;
-      window.__cricketGasCleanBooted = true;
-      loadPlayerNames();
-      GasBridge.initAdminAndStatus();
+      if (window.__cricketGameIpadBooted) return;
+      window.__cricketGameIpadBooted = true;
+
+      fitArena();
+      window.addEventListener("resize", fitArena);
+      window.addEventListener("orientationchange", () => setTimeout(fitArena, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitArena);
+      }
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(fitArena);
+        const slot = document.getElementById("stageSlot");
+        if (slot) ro.observe(slot);
+      }
+
       Game.setPhase("MENU");
       renderMenuShowcase();
       lastTime = performance.now();
