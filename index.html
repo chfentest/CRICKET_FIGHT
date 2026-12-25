@@ -1,0 +1,3974 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>開牙！江湖蟀王 — 視訊體感雲端版</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans TC for bold comic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <!-- Tone.js for procedural sound synthesis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- MediaPipe Hands for real-time webcam hand & pinch tracking -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --ink: #171717;
+      --paper: #fdf6e3;
+      --accent-red: #e63946;
+      --accent-gold: #f4a261;
+      --accent-teal: #2a9d8f;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f3e8d2;
+      background-image:
+        radial-gradient(rgba(23, 23, 23, 0.08) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(230, 57, 70, 0.05) 1.5px, #f3e8d2 1.5px);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+      color: var(--ink);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .comic-box {
+      border: 3.5px solid var(--ink);
+      box-shadow: 5px 5px 0px var(--ink);
+      border-radius: 16px;
+    }
+
+    .comic-box-sm {
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      border-radius: 12px;
+    }
+
+    .comic-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      border-radius: 14px;
+      font-weight: 900;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .comic-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+    .comic-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+    .comic-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .halftone-bg {
+      background-image: radial-gradient(rgba(0,0,0,0.14) 1px, transparent 1px);
+      background-size: 8px 8px;
+    }
+
+    #arena-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      aspect-ratio: 16 / 10;
+      min-height: 360px;
+      background: #1d1f27;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
+      75% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(2.8) rotate(-18deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-10deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampSlam 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between px-2 sm:px-4 py-3 gap-3">
+
+  <!-- ================= TOP HEADER BAR ================= -->
+  <header class="w-full max-w-[1040px] flex flex-wrap items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-3 sm:px-5 py-2.5">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-[#e63946] border-2 border-[#171717] flex items-center justify-center text-white text-xl font-black shadow-[2px_2px_0_#171717] -rotate-3">
+        蟀
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight leading-none text-[#171717]">
+          開牙！江湖蟀王
+          <span id="gasEnvBadge" class="hidden sm:inline-block ml-1.5 text-xs bg-[#34d399] border-2 border-[#171717] px-2 py-0.5 rounded-full align-middle">☁️ GAS 雲端版</span>
+        </h1>
+        <p class="text-[11px] sm:text-xs font-bold text-stone-600 mt-0.5">20 隻固定漫畫選手 × 試算表雲端戰績 × 捏指撩草</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnShowLeaderboard" class="comic-btn bg-[#fde047] text-[#171717] text-xs sm:text-sm px-3 py-1.5">
+        🏆 雲端江湖榜
+      </button>
+
+      <button id="btnToggleCam" class="comic-btn bg-[#2a9d8f] text-white text-xs sm:text-sm px-3 py-1.5 flex items-center gap-1.5">
+        <span id="camStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 border border-black"></span>
+        <span id="camBtnLabel">開啟視訊體感</span>
+      </button>
+
+      <button id="btnTogglePlayers" class="comic-btn bg-[#fbbf24] text-[#171717] text-xs sm:text-sm px-3 py-1.5">
+        模式：1P vs AI
+      </button>
+
+      <button id="btnToggleSound" class="comic-btn bg-white text-[#171717] text-xs sm:text-sm px-2.5 py-1.5" title="開關音效">
+        🔊 音效開
+      </button>
+
+      <button id="btnShowGuide" class="comic-btn bg-[#e9d5ff] text-[#171717] text-xs sm:text-sm px-2.5 py-1.5">
+        📖 規則
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN GAME STAGE ================= -->
+  <main id="arena-wrapper" class="comic-box">
+    <!-- 使用 1x1 透明定位取代 display:none，避免 Chrome / Safari 暫停鏡頭影格解碼 -->
+    <video id="webcamVideo" playsinline autoplay muted style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;top:0;left:0;"></video>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Floating Toast Notification -->
+    <div id="toastBox" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-50 hidden">
+      <div id="toastContent" class="comic-box-sm bg-[#171717] text-[#fff9eb] font-black text-xs sm:text-sm px-4 py-2 whitespace-nowrap">
+        系統訊息
+      </div>
+    </div>
+
+    <!-- ========== OVERLAY 1: START / TITLE MENU ========== -->
+    <section id="overlayMenu" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-3 sm:p-4 bg-[#171717]/80 backdrop-blur-[2px] overflow-y-auto no-scrollbar">
+      <div class="w-full max-w-2xl bg-[#fff9eb] comic-box p-4 sm:p-5 text-center animate-pop halftone-bg">
+        <div class="inline-block bg-[#e63946] text-white font-black text-xs px-3 py-1 rounded-full border-2 border-[#171717] mb-1 -rotate-1">
+          Google Apps Script 雲端試算表連線版 × 20 隻定版選手
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-[#171717] mb-2">
+          開牙！江湖蟀王
+        </h2>
+
+        <!-- Live 5-Champion Visual Preview Strip -->
+        <div class="w-full bg-[#f7ecda] border-2 border-[#2b1d14] rounded-xl p-1.5 mb-2.5">
+          <canvas id="menuShowcaseCanvas" class="w-full h-16 sm:h-20 block"></canvas>
+          <div class="text-[10px] sm:text-xs font-black text-[#7c2d12] mt-0.5">
+            🏆 固定收錄 20 隻漫畫選手：鋼甲將軍・金鈴歌王・綠林刺客・花斑虎・赤小將・雷神電角…
+          </div>
+        </div>
+
+        <!-- GAS Player Nickname Inputs (for Cloud Leaderboard) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 text-left">
+          <div class="bg-white border-2 border-[#171717] rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <span class="text-xs font-black text-[#e63946] whitespace-nowrap">P1 稱號</span>
+            <input id="inputP1Name" type="text" maxlength="16" placeholder="輸入你的江湖名號" class="w-full text-xs sm:text-sm font-black bg-transparent outline-none text-[#171717]" />
+          </div>
+          <div id="p2NameBox" class="bg-white border-2 border-[#171717] rounded-xl px-2.5 py-1.5 flex items-center gap-2 opacity-60">
+            <span class="text-xs font-black text-[#2a9d8f] whitespace-nowrap">P2 稱號</span>
+            <input id="inputP2Name" type="text" maxlength="16" placeholder="AI 電腦（切2P可填）" disabled class="w-full text-xs sm:text-sm font-black bg-transparent outline-none text-[#171717]" />
+          </div>
+        </div>
+
+        <!-- 3 Gesture Quick Cards -->
+        <div class="grid grid-cols-3 gap-2 mb-3 text-left">
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-base sm:text-xl mb-0.5">🤏</div>
+            <div class="font-black text-xs">捏指牽草</div>
+            <div class="text-[10px] text-stone-600 font-bold">捏合手指(或按住滑鼠)輕撩觸鬚</div>
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-base sm:text-xl mb-0.5">⬆️</div>
+            <div class="font-black text-xs">筆直抽閘</div>
+            <div class="text-[10px] text-stone-600 font-bold">開牙後捏住隔板頂端向上拉開</div>
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-base sm:text-xl mb-0.5">🙌</div>
+            <div class="font-black text-xs">交戰禁手</div>
+            <div class="text-[10px] text-stone-600 font-bold">開打手離紅框，勝敗自動上雲端</div>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2 justify-center">
+          <button id="btnStartWebcam" class="comic-btn bg-[#e63946] text-white px-4 py-2.5 text-sm sm:text-base flex-1">
+            📷 開啟視訊鏡頭開戰
+          </button>
+          <button id="btnStartMouse" class="comic-btn bg-[#fbbf24] text-[#171717] px-4 py-2.5 text-sm sm:text-base flex-1">
+            🖱️ 滑鼠／觸控直接試玩
+          </button>
+        </div>
+
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+          <p id="menuGasCamNote" class="text-[10px] sm:text-[11px] font-bold text-stone-600">
+            ☁️ 賽果自動同步 Google 試算表；GAS 官方限制內嵌開鏡頭，請使用免費 HTTPS 體感前端：
+          </p>
+          <button id="btnDownloadStandalone" class="text-[11px] font-black underline text-[#0f766e] hover:text-[#e63946] cursor-pointer">
+            📦 匯出體感前端 index.html（已自動綁定此試算表）
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 2: CRICKET DRAFT ("相蟲選秀" - NO STATS!) ========== -->
+    <section id="overlaySelect" class="hidden absolute inset-0 z-20 flex flex-col p-2.5 sm:p-3.5 bg-[#fff9eb]/95 overflow-y-auto no-scrollbar">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <span id="selectTurnBadge" class="inline-block bg-[#e63946] text-white font-black text-xs px-2.5 py-0.5 rounded-full border-2 border-[#171717]">
+            P1 相蟲挑將
+          </span>
+          <h2 class="text-base sm:text-xl font-black text-[#171717] inline-block ml-1.5 align-middle">
+            看相挑蟋蟀（20 隻固定漫畫造型・無戰力！）
+          </h2>
+        </div>
+        <div class="text-[11px] font-bold text-stone-600 bg-amber-100 border-2 border-[#171717] rounded-lg px-2 py-0.5">
+          🔍 點擊放大端詳大顎、雙翅與尾巴（小心混入雌蟲）
+        </div>
+      </div>
+
+      <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2.5 min-h-0">
+        <!-- Left: 20 Illustrated Comic Cards -->
+        <div id="cricketGrid" class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2 content-start max-h-[280px] md:max-h-[460px] overflow-y-auto pr-1"></div>
+
+        <!-- Right: Live Animated Magnifying Loupe -->
+        <div class="md:col-span-5 bg-[#fdf8ea] comic-box-sm p-3 flex flex-col justify-between overflow-y-auto no-scrollbar">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-black bg-[#2b1d14] text-[#fef3c7] px-2 py-0.5 rounded-md">🔍 動態放大鏡相蟲</span>
+              <span id="loupeWeightTag" class="text-[11px] font-black text-[#2a9d8f]">鐵甲中量組</span>
+            </div>
+
+            <div class="w-full h-40 sm:h-48 rounded-xl border-2 border-[#2b1d14] bg-[#f6ebd4] relative overflow-hidden mb-2">
+              <canvas id="loupeCanvas" class="w-full h-full block"></canvas>
+              <div id="loupeSpeciesTag" class="absolute top-1.5 left-1.5 text-[10px] font-black bg-[#fff9eb]/95 border border-[#2b1d14] text-[#5c3a21] px-2 py-0.5 rounded-md">油葫蘆／黑蟋蟀</div>
+              <div id="loupeArchetypeTag" class="absolute top-1.5 right-1.5 text-[10px] font-black bg-[#e63946] text-white border border-[#2b1d14] px-1.5 py-0.5 rounded-md">重裝格鬥型</div>
+              <div class="absolute bottom-1 right-2 text-[9px] font-black text-stone-500">無星等戰力・純憑眼力</div>
+            </div>
+
+            <h3 id="loupeName" class="text-base sm:text-lg font-black text-[#171717] truncate">請選擇一隻蟋蟀</h3>
+            <p id="loupeVisualClue" class="text-xs font-bold text-[#e63946] mt-1 leading-snug">外觀筆記：—</p>
+            <p id="loupeRumor" class="text-xs font-bold text-stone-700 bg-[#fff9eb] border border-dashed border-stone-400 rounded-lg p-2 mt-1.5 leading-snug">
+              江湖傳聞：將游標移至左側小盒，仔細觀察牠的牙口、翅膀紋路與尾端細節！
+            </p>
+          </div>
+
+          <button id="btnConfirmCricket" disabled class="comic-btn bg-[#e63946] text-white w-full py-2.5 text-sm sm:text-base mt-3">
+            就決定派這隻上場！
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 3: FOUL SNAPSHOT POPUP ("抓包拍貼") ========== -->
+    <section id="overlayFoul" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/65">
+      <div class="relative bg-[#fff9eb] comic-box p-4 max-w-md w-full text-center animate-pop">
+        <div class="relative rounded-xl overflow-hidden border-[3px] border-[#171717] bg-black aspect-video mb-3">
+          <canvas id="foulSnapCanvas" class="w-full h-full block"></canvas>
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div class="animate-stamp border-4 border-[#e63946] text-[#e63946] bg-[#fff9eb]/90 font-black text-2xl sm:text-3xl px-4 py-1.5 rounded-lg shadow-lg">
+              干擾犯規警告！
+            </div>
+          </div>
+        </div>
+        <p id="foulReasonText" class="font-black text-base sm:text-lg text-[#171717]">
+          抓到了！交戰期間禁止手部進入壓克力盒紅區！
+        </p>
+        <p id="foulCountText" class="text-xs font-bold text-[#e63946] mt-1">
+          累計犯規 1 / 2 次（再犯一次直接判負！）
+        </p>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 4: VICTORY COMIC NEWSPAPER POSTER ("今日江湖戰報") ========== -->
+    <section id="overlayResult" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/75 overflow-y-auto no-scrollbar">
+      <div class="bg-[#fff9eb] comic-box p-4 sm:p-5 max-w-2xl w-full animate-pop flex flex-col items-center">
+        <div class="w-full flex items-center justify-between border-b-[3px] border-[#171717] pb-2 mb-2">
+          <span class="font-black text-xs sm:text-sm bg-[#171717] text-white px-2.5 py-0.5 rounded">江湖特報・壓克力擂台號外</span>
+          <span id="resultSubtitle" class="font-black text-xs sm:text-sm text-[#e63946]">三戰兩勝結算</span>
+        </div>
+
+        <div id="cloudSaveStatus" class="w-full text-center text-xs font-black text-[#2a9d8f] bg-emerald-50 border border-emerald-300 rounded-lg py-1 mb-2.5">
+          ☁️ 正在同步戰績至 Google 試算表…
+        </div>
+
+        <div class="w-full rounded-xl overflow-hidden border-[3px] border-[#171717] bg-white mb-3 shadow-md">
+          <canvas id="posterCanvas" class="w-full h-auto block"></canvas>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 w-full justify-center">
+          <button id="btnDownloadPoster" class="comic-btn bg-[#2a9d8f] text-white px-4 py-2 text-xs sm:text-sm">
+            📸 下載戰報海報
+          </button>
+          <button id="btnOpenBoardFromResult" class="comic-btn bg-[#fde047] text-[#171717] px-4 py-2 text-xs sm:text-sm">
+            🏆 查看雲端江湖榜
+          </button>
+          <button id="btnRematch" class="comic-btn bg-[#e63946] text-white px-4 py-2 text-xs sm:text-sm">
+            🔥 重新選蟲再戰
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 5: CLOUD LEADERBOARD ("雲端江湖榜") ========== -->
+    <section id="overlayLeaderboard" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/75">
+      <div class="bg-[#fff9eb] comic-box p-4 sm:p-5 max-w-2xl w-full max-h-[92%] flex flex-col animate-pop">
+        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-black">🏆 雲端江湖榜（Google 試算表即時同步）</h3>
+            <p class="text-[11px] font-bold text-stone-500">選蟲階段絕不顯示戰力，僅於此處檢視歷屆蟲主戰績與趣味統計</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnRefreshBoard" class="comic-btn bg-[#fde047] text-[#171717] px-2.5 py-1 text-xs">🔄 更新</button>
+            <button id="btnCloseBoard" class="comic-btn bg-[#e63946] text-white px-2.5 py-1 text-xs">✕</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-[10px] font-black text-stone-500">累計對戰場次</div>
+            <div id="statTotalMatches" class="text-lg sm:text-xl font-black text-[#171717]">-</div>
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-[10px] font-black text-stone-500">抓包紅線犯規</div>
+            <div id="statTotalFouls" class="text-lg sm:text-xl font-black text-[#e63946]">-</div>
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+            <div class="text-[10px] font-black text-stone-500">雌蟲戀愛流局</div>
+            <div id="statFemaleEggs" class="text-lg sm:text-xl font-black text-pink-600">-</div>
+          </div>
+        </div>
+
+        <div id="boardLoadingMsg" class="text-center py-6 font-black text-sm text-stone-600">
+          ☁️ 正在從 Google 試算表載入江湖戰報…
+        </div>
+
+        <div id="boardContent" class="hidden flex-1 overflow-y-auto no-scrollbar grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-3">
+            <h4 class="font-black text-sm text-[#e63946] mb-2">🥇 江湖蟲主勝場榜</h4>
+            <div id="topPlayersList" class="space-y-1.5 text-xs font-bold"></div>
+
+            <h4 class="font-black text-sm text-[#2a9d8f] mt-3 mb-1.5">🪲 熱門勝出名蟲</h4>
+            <div id="topCricketsList" class="space-y-1 text-xs font-bold"></div>
+          </div>
+
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-3">
+            <h4 class="font-black text-sm text-[#171717] mb-2">📜 近期壓克力擂台戰報</h4>
+            <div id="recentMatchesList" class="space-y-2 text-xs font-bold"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 6: CAMERA DIAGNOSTIC & SOLUTION MODAL ========== -->
+    <section id="overlayCamHelp" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overflow-y-auto no-scrollbar">
+      <div class="bg-[#fff9eb] comic-box p-5 max-w-lg w-full animate-pop">
+        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
+          <h3 class="text-lg font-black text-[#e63946]">📷 30 秒啟用 GAS 視訊體感（100% 解鎖）</h3>
+          <button id="btnCloseCamHelp" class="comic-btn bg-[#171717] text-white px-2.5 py-0.5 text-sm">✕</button>
+        </div>
+        <div id="camErrorDetail" class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl p-2.5 text-xs font-black mb-3 break-all">
+          Google Apps Script 官方政策禁止內嵌頁面呼叫攝影機（Permissions policy violation），必須透過獨立 HTTPS 頁面開啟鏡頭。
+        </div>
+        <div class="space-y-2 text-xs font-bold text-stone-700 leading-relaxed mb-4">
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <span class="text-[#e63946] font-black">步驟 1：</span>點擊下方按鈕下載 <code class="bg-stone-200 px-1 rounded">index.html</code>（已自動寫入你的 GAS 試算表連線網址）。
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <span class="text-[#2a9d8f] font-black">步驟 2：</span>把 <code class="bg-stone-200 px-1 rounded">index.html</code> 放進一個新資料夾，拖進免費的 <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="underline text-[#0284c7] font-black">Netlify Drop</a>（或 GitHub Pages）即可秒得 <code class="bg-stone-200 px-1 rounded">https://</code> 網址！
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <span class="text-[#d97706] font-black">步驟 3：</span>打開該 HTTPS 網址即可 <strong>100% 開啟視訊捏指體感</strong>，且戰績與排行榜依然會即時寫回這份 Google 試算表！（也可把網址填進 <code>Code.gs</code> 的 <code>EXTERNAL_WEBCAM_URL</code> 直接串連）
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a id="linkDirectDownload" href="#" target="_blank" rel="noopener noreferrer" class="hidden comic-btn bg-[#0284c7] text-white px-4 py-2 text-xs sm:text-sm text-center flex-1">
+            ⬇️ 雲端直接下載 index.html（最穩）
+          </a>
+          <button id="btnCamHelpDownload" class="comic-btn bg-[#2a9d8f] text-white px-4 py-2 text-xs sm:text-sm flex-1">
+            📦 瀏覽器匯出 index.html
+          </button>
+          <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="comic-btn bg-[#fde047] text-[#171717] px-3 py-2 text-xs sm:text-sm text-center">
+            🚀 前往 Netlify Drop
+          </a>
+          <button id="btnCopyStandaloneHtml" class="comic-btn bg-[#e9d5ff] text-[#171717] px-3 py-1.5 text-xs flex-1">
+            📋 複製 index.html 原始碼
+          </button>
+          <button id="btnCamHelpRetry" class="comic-btn bg-white text-[#171717] px-3 py-1.5 text-xs flex-1">
+            🔄 仍直接強制測試本頁鏡頭
+          </button>
+        </div>
+        <textarea id="standaloneCodeBox" readonly class="hidden w-full h-24 mt-2 p-2 text-[10px] font-mono bg-white border-2 border-[#171717] rounded-lg select-all"></textarea>
+        <div id="boundApiHint" class="mt-2 text-[10px] font-bold text-stone-500 break-all"></div>
+      </div>
+    </section>
+
+    <!-- ========== OVERLAY 7: GUIDE / RULES MODAL ========== -->
+    <section id="overlayGuide" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/70">
+      <div class="bg-[#fff9eb] comic-box p-5 max-w-lg w-full max-h-[90%] overflow-y-auto no-scrollbar animate-pop">
+        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
+          <h3 class="text-xl font-black">📜 鬥蟋蟀規則與 GAS 體感指南</h3>
+          <button id="btnCloseGuide" class="comic-btn bg-[#e63946] text-white px-2.5 py-0.5 text-sm">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <div class="text-[#e63946] font-black mb-0.5">1. 相蟲無戰力＆限雄蟲參賽</div>
+            不顯示任何血條或數值！觀察<strong>大顎寬度</strong>、<strong>雙翅光澤</strong>與<strong>尾端細節</strong>。小心混在裡面的<strong>雌蟲</strong>（尾部有筆直產卵管），派牠上場會現場戀愛並記為流局！
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <div class="text-[#2a9d8f] font-black mb-0.5">2. 溜蟀暖身 → 捏指撩撥開牙</div>
+            <strong>溜蟀</strong>：平穩緩慢左右移動手掌，讓愛蟲沉著散步。<br>
+            <strong>撩撥</strong>：拇指食指<strong>捏合</strong>（或按住滑鼠左鍵）伸出貓勒草，輕撩觸鬚與臉部直到張牙高鳴「開牙」！
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <div class="text-[#d97706] font-black mb-0.5">3. 抽閘開打＆禁手紅線抓包</div>
+            捏住中央透明隔板頂端<strong>垂直向上抽起</strong>！開打瞬間亮起<strong>紅色警戒線</strong>，雙手務必離開紅框，越界將拍照警告（兩次直接判負）。
+          </div>
+          <div class="bg-white border-2 border-[#171717] rounded-xl p-2.5">
+            <div class="text-purple-700 font-black mb-0.5">4. 視訊體感解鎖與試算表同步</div>
+            因 GAS 內嵌安全框限制鏡頭，點「開啟視訊體感」會自動開新視窗嘗試解鎖；若您的瀏覽器仍阻擋，可下載「獨立體感版 HTML」本機開啟，戰績同樣會自動回寫至您的 Google 試算表！
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= BOTTOM ACTION & STATUS BAR ================= -->
+  <footer class="w-full max-w-[1040px] flex flex-wrap items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-3 sm:px-5 py-2.5">
+    <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
+      <span id="phaseBadge" class="bg-[#171717] text-[#fbbf24] font-black text-xs px-2.5 py-1 rounded-lg whitespace-nowrap">
+        待命中
+      </span>
+      <p id="instructionText" class="text-xs sm:text-sm font-black text-[#171717] leading-snug">
+        請輸入江湖稱號並選擇「視訊鏡頭」或「滑鼠／觸控」開始！
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btnPhaseAction" class="hidden comic-btn bg-[#2a9d8f] text-white text-xs sm:text-sm px-3.5 py-1.5">
+        下一步
+      </button>
+      <button id="btnRestart" class="comic-btn bg-white text-[#171717] text-xs sm:text-sm px-3 py-1.5">
+        ↺ 回主選單
+      </button>
+    </div>
+  </footer>
+
+  <!-- ================= GAME ENGINE & GAS BRIDGE ================= -->
+  <script>
+    /*************************************************************************
+     * 0. CROSS-BROWSER POLYFILL + GAS CLOUD & CAMERA ESCAPE BRIDGE
+     *************************************************************************/
+    if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        var rad = typeof r === "number" ? r : (Array.isArray(r) ? r[0] : 0);
+        var rr = Math.min(rad, Math.abs(w) / 2, Math.abs(h) / 2);
+        this.moveTo(x + rr, y);
+        this.arcTo(x + w, y, x + w, y + h, rr);
+        this.arcTo(x + w, y + h, x, y + h, rr);
+        this.arcTo(x, y + h, x, y, rr);
+        this.arcTo(x, y, x + w, y, rr);
+        this.closePath();
+        return this;
+      };
+    }
+
+    var GAS_POPUP_MODE = true;
+    var GAS_WEBAPP_URL = "https://script.google.com/a/phes.chc.edu.tw/macros/s/AKfycbytVH5pKo1KlT4aZ0vL9-gW8hozteAHXr9AML1jtFIJVxhnr6TdYzXlyN7C9rI8lCLmfA/exec";
+    var GAS_EXTERNAL_URL = "";
+    var cachedPopupHtml = null;
+
+    // 支援外部 HTTPS 網頁透過網址參數 ?api=https://script.google.com/macros/s/.../exec 動態指定試算表後端
+    try {
+      var urlParams = new URLSearchParams(window.location.search);
+      var apiOverride = urlParams.get("api");
+      if (apiOverride && apiOverride.indexOf("https://script.google.com/macros/") === 0) {
+        GAS_WEBAPP_URL = apiOverride;
+      }
+    } catch (e) {}
+
+    /**
+     * 偵測目前是否處於會封鎖 camera 權限的 GAS iframe 沙盒內
+     */
+    function isBlockedGasIframe() {
+      if (GAS_POPUP_MODE) return false;
+      var inIframe = false;
+      try {
+        inIframe = window.self !== window.top;
+      } catch (e) {
+        inIframe = true;
+      }
+      if (!inIframe) return false;
+      try {
+        if (document.featurePolicy && typeof document.featurePolicy.allowsFeature === "function") {
+          if (!document.featurePolicy.allowsFeature("camera")) return true;
+        }
+        if (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === "function") {
+          if (!document.permissionsPolicy.allowsFeature("camera")) return true;
+        }
+      } catch (e) {}
+      return GasBridge.isGasEnv();
+    }
+
+    /**
+     * 預先向 GAS 後端取得獨立體感版 HTML，讓一鍵匯出 index.html 時瞬間完成
+     */
+    function prefetchPopupHtml() {
+      if (!GasBridge.isGasEnv() || GAS_POPUP_MODE) return;
+      try {
+        google.script.run
+          .withSuccessHandler(function (htmlStr) {
+            cachedPopupHtml = htmlStr;
+          })
+          .getCameraPopupHtml();
+      } catch (e) {}
+    }
+
+    /**
+     * 若已設定外部 HTTPS 體感前端網址，直接開新分頁並帶入 GAS API 網址；否則顯示 30 秒啟用精靈
+     */
+    function openExternalOrGuide() {
+      if (GAS_EXTERNAL_URL && GAS_EXTERNAL_URL.indexOf("https://") === 0) {
+        var targetUrl = GAS_EXTERNAL_URL;
+        if (GAS_WEBAPP_URL) {
+          var sep = targetUrl.indexOf("?") === -1 ? "?" : "&";
+          targetUrl = targetUrl + sep + "api=" + encodeURIComponent(GAS_WEBAPP_URL);
+        }
+        var opened = window.open(targetUrl, "_blank", "noopener");
+        if (opened) {
+          showToast("🚀 已開啟外部 HTTPS 視訊體感版（自動連線此試算表）！");
+          return true;
+        }
+      }
+      showCamHelpModal("偵測到目前在 Google Apps Script 沙盒框架中執行，Google 官方安全政策會阻擋內嵌頁面的攝影機授權（Permissions policy violation）。請依下方 3 步驟下載 index.html 放到免費 HTTPS 空間即可 100% 啟用鏡頭！");
+      return false;
+    }
+
+    /**
+     * 取得 GAS 雲端原生下載網址（避開 GAS iframe 封鎖 Blob 下載）
+     */
+    function getGasDownloadUrl() {
+      if (!GAS_WEBAPP_URL) return "";
+      var sep = GAS_WEBAPP_URL.indexOf("?") === -1 ? "?" : "&";
+      return GAS_WEBAPP_URL + sep + "action=download";
+    }
+
+    /**
+     * 下載獨立單頁 index.html（內建 GAS_WEBAPP_URL，上傳至 Netlify Drop / GitHub Pages 即可 100% 開鏡頭並同步試算表）
+     */
+    function triggerHtmlDownload(htmlContent) {
+      try {
+        var blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+        showToast("📦 已觸發下載 index.html！若未自動存檔，請改點「⬇️ 雲端直接下載」或「📋 複製原始碼」");
+      } catch (err) {
+        var dlUrl = getGasDownloadUrl();
+        if (dlUrl) {
+          window.open(dlUrl, "_blank", "noopener");
+          showToast("⬇️ 已改用雲端原生下載 index.html！");
+        } else {
+          revealStandaloneCode(htmlContent);
+          showToast("⚠️ 瀏覽器阻擋下載，已展開原始碼框供全選複製");
+        }
+      }
+    }
+
+    function revealStandaloneCode(htmlContent) {
+      var box = document.getElementById("standaloneCodeBox");
+      if (!box) return;
+      box.value = htmlContent;
+      box.classList.remove("hidden");
+      box.focus();
+      box.select();
+    }
+
+    function downloadStandaloneHtml(preferServerDownload) {
+      var dlUrl = getGasDownloadUrl();
+      // 在 GAS iframe 內，直接開新分頁呼叫 ?action=download 最穩，不會被 iframe sandbox 擋掉
+      if (preferServerDownload && dlUrl && GasBridge.isGasEnv()) {
+        window.open(dlUrl, "_blank", "noopener");
+        showCamHelpModal("已開啟 GAS 雲端下載 index.html！如果瀏覽器阻擋了彈出分頁，請直接點擊下方藍色「⬇️ 雲端直接下載 index.html」或紫色「📋 複製原始碼」即可。");
+        return;
+      }
+
+      if (cachedPopupHtml) {
+        triggerHtmlDownload(cachedPopupHtml);
+        return;
+      }
+      if (GasBridge.isGasEnv()) {
+        showToast("☁️ 正在打包已綁定此試算表的 index.html…");
+        google.script.run
+          .withSuccessHandler(function (htmlStr) {
+            cachedPopupHtml = htmlStr;
+            triggerHtmlDownload(htmlStr);
+          })
+          .withFailureHandler(function (err) {
+            if (dlUrl) {
+              window.open(dlUrl, "_blank", "noopener");
+              showToast("⬇️ 已開啟雲端下載視窗取得 index.html！");
+            } else {
+              showToast("⚠️ 打包失敗：" + String(err));
+            }
+          })
+          .getCameraPopupHtml();
+        return;
+      }
+      var fallbackHtml = "<!DOCTYPE html>" + String.fromCharCode(10) + document.documentElement.outerHTML;
+      triggerHtmlDownload(fallbackHtml);
+    }
+
+    function copyStandaloneHtml() {
+      var doCopy = function (text) {
+        revealStandaloneCode(text);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(function () { showToast("📋 已複製完整 index.html 原始碼！存成 index.html 即可上傳"); })
+            .catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      };
+      var fallbackCopy = function (text) {
+        try {
+          var box = document.getElementById("standaloneCodeBox");
+          if (box) {
+            box.value = text;
+            box.classList.remove("hidden");
+            box.focus();
+            box.select();
+            document.execCommand("copy");
+            showToast("📋 已複製完整 index.html 原始碼（下方框內也可直接 Ctrl+C）！");
+            return;
+          }
+        } catch (e) {}
+        showToast("⚠️ 請在下方展開的程式碼框內按 Ctrl+A 與 Ctrl+C 手動複製");
+      };
+
+      if (cachedPopupHtml) {
+        doCopy(cachedPopupHtml);
+        return;
+      }
+      if (GasBridge.isGasEnv()) {
+        showToast("☁️ 正在取得 index.html 原始碼…");
+        google.script.run
+          .withSuccessHandler(function (htmlStr) {
+            cachedPopupHtml = htmlStr;
+            doCopy(htmlStr);
+          })
+          .withFailureHandler(function (err) {
+            showToast("⚠️ 取得失敗：" + String(err));
+          })
+          .getCameraPopupHtml();
+        return;
+      }
+      var fallbackHtml = "<!DOCTYPE html>" + String.fromCharCode(10) + document.documentElement.outerHTML;
+      doCopy(fallbackHtml);
+    }
+
+    function showCamHelpModal(errMsg) {
+      var box = document.getElementById("camErrorDetail");
+      if (box) box.textContent = errMsg;
+      document.getElementById("overlayCamHelp").classList.remove("hidden");
+    }
+
+    var GasBridge = {
+      pendingReqs: {},
+      reqSeq: 1,
+
+      isGasEnv: function () {
+        return typeof google !== "undefined" && google.script && google.script.run;
+      },
+
+      hasOpenerBridge: function () {
+        try {
+          return !!(GAS_POPUP_MODE && window.opener && !window.opener.closed);
+        } catch (e) {
+          return false;
+        }
+      },
+
+      canSyncCloud: function () {
+        return this.isGasEnv() || this.hasOpenerBridge() || !!GAS_WEBAPP_URL;
+      },
+
+      callCloud: function (action, payload, onSuccess, onFailure) {
+        var self = this;
+
+        if (this.isGasEnv()) {
+          var runner = google.script.run
+            .withSuccessHandler(function (res) { if (onSuccess) onSuccess(res); })
+            .withFailureHandler(function (err) { if (onFailure) onFailure(err); });
+          if (action === "saveMatchRecord") runner.saveMatchRecord(payload);
+          else if (action === "getCloudLeaderboard") runner.getCloudLeaderboard();
+          else runner.pingGas();
+          return;
+        }
+
+        if (this.hasOpenerBridge()) {
+          var reqId = "req_" + (this.reqSeq++);
+          var timer = setTimeout(function () {
+            if (self.pendingReqs[reqId]) {
+              delete self.pendingReqs[reqId];
+              self.callViaFetch(action, payload, onSuccess, onFailure);
+            }
+          }, 5000);
+
+          this.pendingReqs[reqId] = {
+            timer: timer,
+            onSuccess: onSuccess,
+            onFailure: onFailure
+          };
+          try {
+            window.opener.postMessage({
+              type: "CRICKET_GAS_REQ",
+              reqId: reqId,
+              action: action,
+              payload: payload || null
+            }, "*");
+            return;
+          } catch (e) {
+            clearTimeout(timer);
+            delete self.pendingReqs[reqId];
+          }
+        }
+
+        this.callViaFetch(action, payload, onSuccess, onFailure);
+      },
+
+      callViaFetch: function (action, payload, onSuccess, onFailure) {
+        if (!GAS_WEBAPP_URL) {
+          if (onFailure) onFailure("OFFLINE_MODE");
+          return;
+        }
+        var reqPromise;
+        if (action === "saveMatchRecord") {
+          reqPromise = fetch(GAS_WEBAPP_URL, {
+            method: "POST",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "saveMatchRecord", payload: payload || {} })
+          });
+        } else {
+          var q = action === "getCloudLeaderboard" ? "leaderboard" : "ping";
+          var sep = GAS_WEBAPP_URL.indexOf("?") === -1 ? "?" : "&";
+          reqPromise = fetch(GAS_WEBAPP_URL + sep + "action=" + q, { redirect: "follow" });
+        }
+
+        reqPromise
+          .then(function (resp) { return resp.json(); })
+          .then(function (data) { if (onSuccess) onSuccess(data); })
+          .catch(function (err) { if (onFailure) onFailure(err); });
+      },
+
+      setupMessageBridge: function () {
+        var self = this;
+        window.addEventListener("message", function (event) {
+          var msg = event && event.data;
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.type === "CRICKET_GAS_REQ" && self.isGasEnv() && event.source) {
+            var reply = function (ok, data, error) {
+              try {
+                event.source.postMessage({
+                  type: "CRICKET_GAS_RES",
+                  reqId: msg.reqId,
+                  ok: ok,
+                  data: data,
+                  error: error
+                }, "*");
+              } catch (e) {}
+            };
+            var runner = google.script.run
+              .withSuccessHandler(function (res) { reply(true, res, null); })
+              .withFailureHandler(function (err) { reply(false, null, String(err)); });
+            if (msg.action === "saveMatchRecord") runner.saveMatchRecord(msg.payload || {});
+            else if (msg.action === "getCloudLeaderboard") runner.getCloudLeaderboard();
+            else runner.pingGas();
+            return;
+          }
+
+          if (msg.type === "CRICKET_GAS_RES" && msg.reqId && self.pendingReqs[msg.reqId]) {
+            var entry = self.pendingReqs[msg.reqId];
+            clearTimeout(entry.timer);
+            delete self.pendingReqs[msg.reqId];
+            if (msg.ok && entry.onSuccess) entry.onSuccess(msg.data);
+            else if (!msg.ok && entry.onFailure) entry.onFailure(msg.error);
+          }
+        });
+      },
+
+      initStatus: function () {
+        var badge = document.getElementById("gasEnvBadge");
+        if (!badge) return;
+        if (this.canSyncCloud()) {
+          badge.textContent = GAS_POPUP_MODE ? "📷 體感視窗連線中…" : "☁️ GAS 連線中…";
+          this.callCloud(
+            "ping",
+            null,
+            function (res) {
+              if (res && res.ok) {
+                badge.textContent = GAS_POPUP_MODE ? "📷 獨立體感 × 雲端已連線" : "☁️ GAS 雲端已連線";
+                badge.className = "hidden sm:inline-block ml-1.5 text-xs bg-[#34d399] border-2 border-[#171717] px-2 py-0.5 rounded-full align-middle";
+              } else {
+                badge.textContent = "⚠️ GAS 試算表待授權";
+                badge.className = "hidden sm:inline-block ml-1.5 text-xs bg-[#fde047] border-2 border-[#171717] px-2 py-0.5 rounded-full align-middle";
+              }
+            },
+            function () {
+              badge.textContent = GAS_POPUP_MODE ? "📷 獨立體感視窗" : "⚠️ GAS 試算表離線";
+            }
+          );
+        } else {
+          badge.textContent = "💻 單機預覽模式";
+          badge.className = "hidden sm:inline-block ml-1.5 text-xs bg-[#f4a261] border-2 border-[#171717] px-2 py-0.5 rounded-full align-middle";
+        }
+      },
+
+      saveRecord: function (payload) {
+        var statusEl = document.getElementById("cloudSaveStatus");
+        if (!this.canSyncCloud()) {
+          if (statusEl) statusEl.textContent = "💻 單機模式（部署至 GAS 後自動寫入試算表）";
+          return;
+        }
+        if (statusEl) statusEl.textContent = "☁️ 正在寫入 Google 試算表…";
+        this.callCloud(
+          "saveMatchRecord",
+          payload,
+          function (res) {
+            if (res && res.ok) {
+              if (statusEl) statusEl.textContent = "✅ 戰績已登錄雲端試算表（" + res.timestamp.split(" ")[1] + "）";
+            } else {
+              if (statusEl) statusEl.textContent = "⚠️ 雲端寫入未完成：" + (res ? res.error : "未知錯誤");
+            }
+          },
+          function (err) {
+            if (statusEl) statusEl.textContent = "⚠️ 無法連線試算表：" + String(err);
+          }
+        );
+      },
+
+      fetchLeaderboard: function () {
+        var loading = document.getElementById("boardLoadingMsg");
+        var content = document.getElementById("boardContent");
+        loading.classList.remove("hidden");
+        content.classList.add("hidden");
+
+        if (!this.canSyncCloud()) {
+          loading.textContent = "💻 目前為單機預覽模式：請將此 Code.gs 部署為 Google Apps Script 網頁應用程式，即可啟用雲端試算表排行榜！";
+          document.getElementById("statTotalMatches").textContent = "0";
+          document.getElementById("statTotalFouls").textContent = "0";
+          document.getElementById("statFemaleEggs").textContent = "0";
+          return;
+        }
+
+        loading.textContent = "☁️ 正在從 Google 試算表載入江湖戰報…";
+        this.callCloud(
+          "getCloudLeaderboard",
+          null,
+          function (res) {
+            if (!res || !res.ok) {
+              loading.textContent = "⚠️ 載入失敗：" + (res ? res.error : "請確認已授權試算表權限");
+              return;
+            }
+            renderLeaderboardData(res);
+          },
+          function (err) {
+            loading.textContent = "⚠️ 連線錯誤：" + String(err);
+          }
+        );
+      }
+    };
+
+    function renderLeaderboardData(res) {
+      document.getElementById("statTotalMatches").textContent = res.summary.totalMatches;
+      document.getElementById("statTotalFouls").textContent = res.summary.totalFouls;
+      document.getElementById("statFemaleEggs").textContent = res.summary.totalFemaleEggs;
+
+      var playersEl = document.getElementById("topPlayersList");
+      playersEl.innerHTML = "";
+      if (!res.topPlayers || res.topPlayers.length === 0) {
+        playersEl.innerHTML = '<div class="text-stone-400">尚無勝場紀錄，快開打搶下榜首！</div>';
+      } else {
+        res.topPlayers.forEach(function (p, idx) {
+          var row = document.createElement("div");
+          row.className = "flex items-center justify-between bg-[#fff9eb] border border-stone-300 rounded-lg px-2 py-1";
+          var medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "#" + (idx + 1);
+          var left = document.createElement("span");
+          left.textContent = medal + " " + p.name;
+          var right = document.createElement("span");
+          right.className = "text-[#e63946]";
+          right.textContent = p.wins + " 勝 / " + p.matches + " 場 (" + p.winRate + "%)";
+          row.appendChild(left);
+          row.appendChild(right);
+          playersEl.appendChild(row);
+        });
+      }
+
+      var cricketsEl = document.getElementById("topCricketsList");
+      cricketsEl.innerHTML = "";
+      if (!res.topCrickets || res.topCrickets.length === 0) {
+        cricketsEl.innerHTML = '<div class="text-stone-400">尚無名蟲勝場紀錄</div>';
+      } else {
+        res.topCrickets.forEach(function (c) {
+          var row = document.createElement("div");
+          row.className = "flex items-center justify-between px-1.5 py-0.5";
+          var l = document.createElement("span");
+          l.textContent = "• " + c.name;
+          var r = document.createElement("span");
+          r.className = "text-[#2a9d8f]";
+          r.textContent = c.wins + " 勝";
+          row.appendChild(l);
+          row.appendChild(r);
+          cricketsEl.appendChild(row);
+        });
+      }
+
+      var recentEl = document.getElementById("recentMatchesList");
+      recentEl.innerHTML = "";
+      if (!res.recentMatches || res.recentMatches.length === 0) {
+        recentEl.innerHTML = '<div class="text-stone-400">尚無歷史戰報</div>';
+      } else {
+        res.recentMatches.forEach(function (m) {
+          var box = document.createElement("div");
+          box.className = "bg-[#fdf6e3] border border-stone-300 rounded-lg p-2";
+          var top = document.createElement("div");
+          top.className = "flex items-center justify-between text-[10px] text-stone-500 mb-0.5";
+          top.textContent = m.time + " ｜ " + m.mode;
+
+          var mid = document.createElement("div");
+          mid.className = "text-xs font-black text-[#171717]";
+          if (m.femaleEgg) {
+            mid.textContent = "💘 " + m.p1Player + " vs " + m.p2Player + "（雌蟲彩蛋流局！）";
+          } else {
+            mid.textContent = "🏆 " + m.winnerSide + "【" + m.winnerCricket + "】勝 (" + m.score + ")";
+          }
+
+          var sub = document.createElement("div");
+          sub.className = "text-[10px] text-stone-600 mt-0.5";
+          sub.textContent = m.p1Player + "(" + m.p1Cricket + ") vs " + m.p2Player + "(" + m.p2Cricket + ")";
+
+          box.appendChild(top);
+          box.appendChild(mid);
+          box.appendChild(sub);
+          recentEl.appendChild(box);
+        });
+      }
+
+      document.getElementById("boardLoadingMsg").classList.add("hidden");
+      document.getElementById("boardContent").classList.remove("hidden");
+    }
+
+    function getPlayerNames() {
+      var p1Input = document.getElementById("inputP1Name");
+      var p2Input = document.getElementById("inputP2Name");
+      var p1 = p1Input && p1Input.value.trim() ? p1Input.value.trim() : "江湖蟲師P1";
+      var p2 = input.is2P
+        ? (p2Input && p2Input.value.trim() ? p2Input.value.trim() : "江湖蟲師P2")
+        : "AI 電腦";
+      return { p1: p1, p2: p2 };
+    }
+
+    /*************************************************************************
+     * 1. PROCEDURAL SOUND ENGINE (TONE.JS WITH SAFE FALLBACK & THROTTLING)
+     *************************************************************************/
+    var SoundFX = {
+      enabled: true,
+      ready: false,
+      lastGrassMs: 0,
+      lastChirpMs: 0,
+      chirpSynth: null,
+      impactSynth: null,
+      noiseSynth: null,
+      whistleSynth: null,
+      fanfareSynth: null,
+
+      init: async function () {
+        if (this.ready || typeof Tone === "undefined") return;
+        try {
+          await Tone.start();
+          this.chirpSynth = new Tone.Synth({
+            oscillator: { type: "triangle" },
+            envelope: { attack: 0.005, decay: 0.04, sustain: 0.1, release: 0.05 }
+          }).toDestination();
+          this.chirpSynth.volume.value = -12;
+
+          this.impactSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.04,
+            octaves: 3,
+            envelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.08 }
+          }).toDestination();
+          this.impactSynth.volume.value = -8;
+
+          this.noiseSynth = new Tone.NoiseSynth({
+            noise: { type: "pink" },
+            envelope: { attack: 0.005, decay: 0.06, sustain: 0, release: 0.04 }
+          }).toDestination();
+          this.noiseSynth.volume.value = -18;
+
+          this.whistleSynth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.01, decay: 0.12, sustain: 0.6, release: 0.12 }
+          }).toDestination();
+          this.whistleSynth.volume.value = -10;
+
+          this.fanfareSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+          this.fanfareSynth.volume.value = -12;
+
+          this.ready = true;
+        } catch (err) {
+          console.warn("Audio init skipped:", err);
+        }
+      },
+
+      playGrassRustle: function (intensity) {
+        if (!this.enabled || !this.ready) return;
+        var now = performance.now();
+        if (now - this.lastGrassMs < 95) return;
+        this.lastGrassMs = now;
+        try {
+          this.noiseSynth.volume.value = -24 + Math.min(1, intensity || 0.5) * 10;
+          this.noiseSynth.triggerAttackRelease("32n");
+        } catch (e) {}
+      },
+
+      playChirp: function (pitchHz, count) {
+        if (!this.enabled || !this.ready) return;
+        var now = performance.now();
+        if (now - this.lastChirpMs < 240) return;
+        this.lastChirpMs = now;
+        var p = pitchHz || 3600;
+        var c = count || 3;
+        try {
+          var t = Tone.now();
+          for (var i = 0; i < c; i++) {
+            this.chirpSynth.triggerAttackRelease(p + (i % 2) * 260, "64n", t + i * 0.065);
+          }
+        } catch (e) {}
+      },
+
+      playJawSnap: function () {
+        if (!this.enabled || !this.ready) return;
+        try {
+          this.impactSynth.triggerAttackRelease("C3", "32n");
+        } catch (e) {}
+      },
+
+      playClash: function (heavy) {
+        if (!this.enabled || !this.ready) return;
+        try {
+          this.impactSynth.triggerAttackRelease(heavy ? "G1" : "D2", "16n");
+          this.noiseSynth.triggerAttackRelease("32n");
+        } catch (e) {}
+      },
+
+      playGatePull: function (smooth) {
+        if (!this.enabled || !this.ready) return;
+        try {
+          var t = Tone.now();
+          if (smooth !== false) {
+            this.whistleSynth.triggerAttackRelease("E5", "16n", t);
+            this.whistleSynth.triggerAttackRelease("B5", "8n", t + 0.08);
+          } else {
+            this.impactSynth.triggerAttackRelease("A1", "8n", t);
+            this.noiseSynth.triggerAttackRelease("16n", t + 0.03);
+          }
+        } catch (e) {}
+      },
+
+      playWhistle: function () {
+        if (!this.enabled || !this.ready) return;
+        try {
+          var t = Tone.now();
+          this.whistleSynth.triggerAttackRelease("G6", "8n", t);
+          this.whistleSynth.triggerAttackRelease("F#6", "4n", t + 0.14);
+        } catch (e) {}
+      },
+
+      playRomance: function () {
+        if (!this.enabled || !this.ready) return;
+        try {
+          var t = Tone.now();
+          this.fanfareSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", t);
+          this.fanfareSynth.triggerAttackRelease(["F5", "A5", "C6"], "4n", t + 0.22);
+        } catch (e) {}
+      },
+
+      playVictory: function () {
+        if (!this.enabled || !this.ready) return;
+        try {
+          var t = Tone.now();
+          this.fanfareSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", t);
+          this.fanfareSynth.triggerAttackRelease(["D5", "F#5", "A5"], "8n", t + 0.15);
+          this.fanfareSynth.triggerAttackRelease(["G5", "B5", "D6"], "4n", t + 0.3);
+        } catch (e) {}
+      }
+    };
+
+    /*************************************************************************
+     * 2. COMIC CRICKET ROSTER (EXACT 20 LOCKED MANGA CHARACTERS)
+     *************************************************************************/
+    var ARCHETYPE_LABELS = {
+      tank: "重裝格鬥型",
+      singer: "展翼歌王型",
+      jumper: "飛毛跳躍型",
+      warrior: "兵刃武者型"
+    };
+
+    var CRICKET_ROSTER = [
+      {
+        id: "steel_general",
+        name: "鋼甲將軍・鐵甲鋼牙",
+        species: "油葫蘆／黑蟋蟀",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "烏黑油亮厚甲、飄揚紅頭帶、緊握格鬥雙拳與寬大鐵鉗牙口",
+        rumor: "「江湖公認的硬漢主力，頭帶一綁絕不後退半步，硬碰硬幾乎無人能敵。」",
+        hidden: { power: 92, chirpPower: 68, bravery: 90, stamina: 84, speed: 62, temper: "fierce", weight: 1.08, pitch: 3100 },
+        visual: {
+          archetype: "tank", bodyColor: "#36302d", bodyDark: "#1f1b19", bodyLight: "#5b514c",
+          wingColor: "#6e5645", eyeStyle: "fierce", headgear: "red_headband", weapon: "fists",
+          accessory: "none", pattern: "none", legScale: 1.0, wingSpread: 0.2
+        }
+      },
+      {
+        id: "golden_singer",
+        name: "鈴音俠・金鈴歌王",
+        species: "金琵琶／黃蟋蟀",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "金黃圓潤頭殼、俏皮綠領巾、高舉半透明金翅且身旁飄著音符",
+        rumor: "「還沒開閘就先飆高音，半局鳴叫壓制的王者，但遇上鐵頭硬撞得靠閃躲。」",
+        hidden: { power: 60, chirpPower: 98, bravery: 78, stamina: 82, speed: 84, temper: "calm", weight: 0.88, pitch: 4400 },
+        visual: {
+          archetype: "singer", bodyColor: "#f2b830", bodyDark: "#b57414", bodyLight: "#ffe380",
+          wingColor: "#fde68a", eyeStyle: "cheerful", headgear: "none", weapon: "notes",
+          accessory: "green_scarf", pattern: "none", legScale: 0.96, wingSpread: 0.95
+        }
+      },
+      {
+        id: "green_assassin",
+        name: "綠林刺客・疾風飛毛腿",
+        species: "草蟋／青蟋蟀",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "鮮綠草色修長身軀、綁著米白忍者頭巾、超高弓形鋸齒跳躍後腿",
+        rumor: "「來去如風的草叢刺客，起手搶攻快到看不見殘影，但最怕被人亂晃嚇到。」",
+        hidden: { power: 72, chirpPower: 66, bravery: 70, stamina: 76, speed: 97, temper: "timid", weight: 0.84, pitch: 4100 },
+        visual: {
+          archetype: "jumper", bodyColor: "#6ab547", bodyDark: "#3a7226", bodyLight: "#a7e37b",
+          wingColor: "#8cd465", eyeStyle: "sharp", headgear: "ninja_band", weapon: "none",
+          accessory: "none", pattern: "leaf_vein", legScale: 1.32, wingSpread: 0.25
+        }
+      },
+      {
+        id: "tiger_overlord",
+        name: "花斑虎・斑斕霸主",
+        species: "花蟋／斑蟋",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "沙褐色虎斑花紋、斜背粗麻草繩肩帶、壯碩後腿與拳擊架式",
+        rumor: "「耐力深不可測的叢林老手，第一回合沒分勝負的話，越打到後面牠越兇！」",
+        hidden: { power: 84, chirpPower: 74, bravery: 88, stamina: 96, speed: 72, temper: "calm", weight: 1.04, pitch: 3400 },
+        visual: {
+          archetype: "tank", bodyColor: "#c9a675", bodyDark: "#785733", bodyLight: "#ecd3a8",
+          wingColor: "#b48c59", eyeStyle: "fierce", headgear: "none", weapon: "fists",
+          accessory: "rope_sash", pattern: "tiger", legScale: 1.08, wingSpread: 0.22
+        }
+      },
+      {
+        id: "crimson_blade",
+        name: "赤小將・赤影迅雷",
+        species: "紅蟋蟀",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "赤紅燃燒甲殼、額前熱血刺毛、緊握鋒利青草長劍與堅毅眼神",
+        rumor: "「爆發力驚人的少年劍客，一旦撩到開牙就劍氣逼人，但撩太兇會反咬你的草！」",
+        hidden: { power: 88, chirpPower: 79, bravery: 85, stamina: 75, speed: 88, temper: "fierce", weight: 0.98, pitch: 3750 },
+        visual: {
+          archetype: "warrior", bodyColor: "#c84b31", bodyDark: "#7d2515", bodyLight: "#f07c62",
+          wingColor: "#a83a24", eyeStyle: "sharp", headgear: "spiky_hair", weapon: "grass_sword",
+          accessory: "none", pattern: "none", legScale: 1.04, wingSpread: 0.28
+        }
+      },
+      {
+        id: "bamboo_master",
+        name: "竹林老祖・白髮宗師",
+        species: "老竹蟋",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "古銅穩重背甲、飄逸白長眉、背上貼著戰損 OK 繃並拄著迷你竹杖",
+        rumor: "「平常慢熱像在打坐，耐心輕撩才肯開牙；但身經百戰，從沒見過牠退縮逃跑！」",
+        hidden: { power: 80, chirpPower: 82, bravery: 99, stamina: 92, speed: 60, temper: "slow", weight: 1.01, pitch: 3000 },
+        visual: {
+          archetype: "warrior", bodyColor: "#8c6d46", bodyDark: "#523d23", bodyLight: "#bd9c70",
+          wingColor: "#a3855d", eyeStyle: "wise", headgear: "white_brows", weapon: "bamboo_staff",
+          accessory: "bandaid", pattern: "none", legScale: 0.98, wingSpread: 0.18
+        }
+      },
+      {
+        id: "neon_thunder",
+        name: "紫電雷公・夜市霓虹俠",
+        species: "紫金鳴蟋",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "高調紫金亮翅、戴著閃電金框墨鏡，走路自帶夜市霓虹燈氣場",
+        rumor: "「全場最愛現的偶像派！順風時鳴叫聲壓全場，但墨鏡被打歪就會急著想回家。」",
+        hidden: { power: 68, chirpPower: 93, bravery: 62, stamina: 74, speed: 86, temper: "timid", weight: 0.89, pitch: 4550 },
+        visual: {
+          archetype: "singer", bodyColor: "#7e3af2", bodyDark: "#4c1d95", bodyLight: "#c4b5fd",
+          wingColor: "#ddd6fe", eyeStyle: "cool", headgear: "sunglasses", weapon: "notes",
+          accessory: "none", pattern: "lightning", legScale: 1.0, wingSpread: 0.92
+        }
+      },
+      {
+        id: "grandma_cyclone",
+        name: "阿嬤黑旋風・銅鑼大肚",
+        species: "重裝油葫蘆",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "圓滾滾壓線大塊頭、油亮黑甲配喜氣紅肚兜，走起路來地板都在震",
+        rumor: "「阿嬤偷塞地瓜葉養到壓線上限！撞起來像砂石車，可惜多衝兩趟就會開始喘。」",
+        hidden: { power: 96, chirpPower: 70, bravery: 86, stamina: 64, speed: 52, temper: "calm", weight: 1.24, pitch: 2700 },
+        visual: {
+          archetype: "tank", bodyColor: "#262626", bodyDark: "#121212", bodyLight: "#4a4a4a",
+          wingColor: "#403834", eyeStyle: "cheerful", headgear: "none", weapon: "fists",
+          accessory: "red_bib", pattern: "none", legScale: 0.92, wingSpread: 0.15
+        }
+      },
+      {
+        id: "shadow_barber",
+        name: "幽谷無聲客・墨衣影衛",
+        species: "玄墨夜蟋",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "深靛黑冷冽外殼、半蒙面黑巾、半瞇死魚眼與鐮刀般細長利顎",
+        rumor: "「江湖人稱沉默理髮師，開賽前冷得像塊冰，一旦開牙誰的長鬚都別想完整留著。」",
+        hidden: { power: 83, chirpPower: 58, bravery: 92, stamina: 85, speed: 92, temper: "slow", weight: 0.91, pitch: 3250 },
+        visual: {
+          archetype: "jumper", bodyColor: "#2b3347", bodyDark: "#141824", bodyLight: "#53607e",
+          wingColor: "#3c4761", eyeStyle: "deadpan", headgear: "ninja_mask", weapon: "none",
+          accessory: "none", pattern: "none", legScale: 1.25, wingSpread: 0.2
+        }
+      },
+      {
+        id: "sakura_mystery",
+        name: "粉櫻長尾俠・南港謎之客",
+        species: "謎之粉紅長尾蟋",
+        weightClass: "清風羽量組",
+        isFemale: true,
+        visualClue: "溫潤粉櫻色平順雙翅、頭戴小櫻花髮飾，且尾端多出一根筆直長針！",
+        rumor: "「外型飄逸又愛乾淨，從來沒聽過牠在盆裡大聲鳴叫……等等，尾巴那根該不會是！？」",
+        hidden: { power: 40, chirpPower: 20, bravery: 50, stamina: 80, speed: 78, temper: "calm", weight: 0.93, pitch: 4800 },
+        visual: {
+          archetype: "singer", bodyColor: "#d97592", bodyDark: "#8f3f58", bodyLight: "#fbcfe8",
+          wingColor: "#f9a8d4", eyeStyle: "cheerful", headgear: "sakura", weapon: "none",
+          accessory: "none", pattern: "none", legScale: 0.98, wingSpread: 0.35, hasOvipositor: true
+        }
+      },
+      {
+        id: "iron_samurai",
+        name: "玄鐵獨角・重裝武士",
+        species: "玄鐵甲蟋",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "青銅玄鐵厚甲、頂著閃亮金月牙武士兜，雙拳沉重如鐵鎚",
+        rumor: "「彷彿穿越戰國而來的重甲武將，正面對撞穩如泰山，最討厭被輕浮快戳。」",
+        hidden: { power: 94, chirpPower: 76, bravery: 94, stamina: 86, speed: 58, temper: "slow", weight: 1.18, pitch: 2850 },
+        visual: {
+          archetype: "tank", bodyColor: "#3c464f", bodyDark: "#1e2429", bodyLight: "#697987",
+          wingColor: "#505d68", eyeStyle: "fierce", headgear: "samurai_helm", weapon: "fists",
+          accessory: "none", pattern: "none", legScale: 1.0, wingSpread: 0.18
+        }
+      },
+      {
+        id: "jade_scholar",
+        name: "翠玉書生・竹韻雅客",
+        species: "青竹文蟋",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "淡雅翠青甲殼、頭戴江湖竹斗笠，手中優雅展開一把青葉摺扇",
+        rumor: "「看似斯文其實嘴砲滿點，扇子一揮鳴叫聲能蓋過對手，溜蟀越穩牠越從容。」",
+        hidden: { power: 69, chirpPower: 89, bravery: 82, stamina: 86, speed: 84, temper: "calm", weight: 0.9, pitch: 4050 },
+        visual: {
+          archetype: "warrior", bodyColor: "#38a38d", bodyDark: "#1d5e50", bodyLight: "#76d9c5",
+          wingColor: "#60c4ae", eyeStyle: "wise", headgear: "straw_hat", weapon: "leaf_fan",
+          accessory: "none", pattern: "leaf_vein", legScale: 1.06, wingSpread: 0.35
+        }
+      },
+      {
+        id: "gold_tycoon",
+        name: "金甲財神・豪氣大爺",
+        species: "金甲大蟋",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "耀眼黃金重甲、頭頂蟀王金冠、胸前紅肚兜與氣派大金翅",
+        rumor: "「人稱壓克力盒裡的土豪大爺，氣勢與體重都滿點，光靠氣場就能嚇軟新手蟲。」",
+        hidden: { power: 86, chirpPower: 91, bravery: 84, stamina: 80, speed: 64, temper: "fierce", weight: 1.16, pitch: 3500 },
+        visual: {
+          archetype: "singer", bodyColor: "#eab308", bodyDark: "#854d0e", bodyLight: "#fef08a",
+          wingColor: "#fde047", eyeStyle: "cool", headgear: "crown", weapon: "notes",
+          accessory: "red_bib", pattern: "none", legScale: 0.98, wingSpread: 0.88
+        }
+      },
+      {
+        id: "frost_swordsman",
+        name: "雪嶺白袍・寒冰劍客",
+        species: "霜白異蟋",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "極為罕見的霜白冰藍甲殼、清冷銳眼，緊握晶瑩剔透的冰晶長劍",
+        rumor: "「傳說在高山茶園抓到的罕見白變種！心境冷若冰霜，完全不受對手嚎叫動搖。」",
+        hidden: { power: 85, chirpPower: 74, bravery: 95, stamina: 83, speed: 86, temper: "slow", weight: 0.99, pitch: 3900 },
+        visual: {
+          archetype: "warrior", bodyColor: "#cbd5e1", bodyDark: "#64748b", bodyLight: "#f8fafc",
+          wingColor: "#bae6fd", eyeStyle: "sharp", headgear: "none", weapon: "ice_sword",
+          accessory: "blue_cape", pattern: "none", legScale: 1.08, wingSpread: 0.32
+        }
+      },
+      {
+        id: "nightmarket_chef",
+        name: "橘虎阿財・夜市食神",
+        species: "橘紋花蟋",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "胖嘟嘟橘色虎斑、綁著白色料理頭巾、霸氣舉著一把迷你夜市鍋鏟",
+        rumor: "「據說在蚵仔煎攤位旁長大，下盤超穩又耐操，最愛把對手直接翻面！」",
+        hidden: { power: 90, chirpPower: 77, bravery: 87, stamina: 91, speed: 66, temper: "calm", weight: 1.15, pitch: 3200 },
+        visual: {
+          archetype: "tank", bodyColor: "#ea7c2a", bodyDark: "#9a3412", bodyLight: "#fdba74",
+          wingColor: "#d97706", eyeStyle: "cheerful", headgear: "chef_band", weapon: "spatula",
+          accessory: "none", pattern: "tiger", legScale: 1.0, wingSpread: 0.22
+        }
+      },
+      {
+        id: "amber_pirate",
+        name: "獨眼船長・琥珀海盜",
+        species: "琥珀紅蟋",
+        weightClass: "鐵甲中量組",
+        isFemale: false,
+        visualClue: "深琥珀古銅外殼、海盜紅頭巾與帥氣黑眼罩，手持彎月草刀",
+        rumor: "「脾氣火爆的海上浪子，開閘瞬間必搶先手猛劈，但撩撥時要小心牠突然發飆！」",
+        hidden: { power: 87, chirpPower: 80, bravery: 89, stamina: 79, speed: 83, temper: "fierce", weight: 1.03, pitch: 3350 },
+        visual: {
+          archetype: "warrior", bodyColor: "#a85225", bodyDark: "#5e280d", bodyLight: "#df8853",
+          wingColor: "#8f421d", eyeStyle: "sharp", headgear: "pirate_patch", weapon: "cutlass",
+          accessory: "none", pattern: "none", legScale: 1.04, wingSpread: 0.26
+        }
+      },
+      {
+        id: "thunder_king",
+        name: "雷神電角・金雷霸王",
+        species: "金雷猛蟋",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "霸氣黑金甲殼、頭生金色雷神雙角、身披王者紅披風並舞動雙節棍",
+        rumor: "「壓軸登場的雷霆霸主！氣場強到連裁判都抖兩下，但自尊心高，需要精準撩撥。」",
+        hidden: { power: 95, chirpPower: 88, bravery: 91, stamina: 84, speed: 78, temper: "fierce", weight: 1.17, pitch: 3150 },
+        visual: {
+          archetype: "tank", bodyColor: "#3b2f2f", bodyDark: "#1a1414", bodyLight: "#785a3c",
+          wingColor: "#f59e0b", eyeStyle: "fierce", headgear: "thunder_horns", weapon: "nunchuck",
+          accessory: "red_cape", pattern: "lightning", legScale: 1.06, wingSpread: 0.35
+        }
+      },
+      {
+        id: "temple_lion",
+        name: "廟會獅王・鑼鼓將軍",
+        species: "赤金獅蟋",
+        weightClass: "霸王重量組",
+        isFemale: false,
+        visualClue: "喜慶赤紅金紋甲、頂著廟會舞獅頭罩，雙拳隨著鑼鼓節奏虎虎生風",
+        rumor: "「聽著陣頭鑼鼓長大的熱血將軍！越熱鬧越亢奮，幾乎不可能被鳴叫嚇跑。」",
+        hidden: { power: 91, chirpPower: 86, bravery: 96, stamina: 88, speed: 68, temper: "calm", weight: 1.19, pitch: 2950 },
+        visual: {
+          archetype: "tank", bodyColor: "#b91c1c", bodyDark: "#680e0e", bodyLight: "#f87171",
+          wingColor: "#facc15", eyeStyle: "fierce", headgear: "lion_hood", weapon: "fists",
+          accessory: "rope_sash", pattern: "none", legScale: 1.02, wingSpread: 0.25
+        }
+      },
+      {
+        id: "karaoke_star",
+        name: "夜市麥霸・金嗓歌神",
+        species: "琥珀金琶",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "焦糖琥珀身軀、閃亮高展雙翅，手握金色復古麥克風高歌不斷",
+        rumor: "「外號移動卡拉 OK！開戰後常靠魔音穿腦直接拿半局，但體格偏輕怕被硬推。」",
+        hidden: { power: 62, chirpPower: 99, bravery: 76, stamina: 85, speed: 80, temper: "calm", weight: 0.87, pitch: 4650 },
+        visual: {
+          archetype: "singer", bodyColor: "#d97706", bodyDark: "#78350f", bodyLight: "#fcd34d",
+          wingColor: "#fef08a", eyeStyle: "cheerful", headgear: "sunglasses", weapon: "mic",
+          accessory: "green_scarf", pattern: "none", legScale: 0.96, wingSpread: 0.98
+        }
+      },
+      {
+        id: "drunken_mantis",
+        name: "醉拳大師・青竹螳影",
+        species: "翠綠長腿蟋",
+        weightClass: "清風羽量組",
+        isFemale: false,
+        visualClue: "竹青色高挑長腿身姿、斜戴江湖竹斗笠、手揮雙節棍步法飄忽",
+        rumor: "「步伐看起來歪歪斜斜像喝醉，其實身手靈活無比，最擅長閃開重拳再反擊！」",
+        hidden: { power: 79, chirpPower: 73, bravery: 86, stamina: 89, speed: 95, temper: "calm", weight: 0.88, pitch: 3850 },
+        visual: {
+          archetype: "jumper", bodyColor: "#4d9a5b", bodyDark: "#24572d", bodyLight: "#8ee09c",
+          wingColor: "#74c783", eyeStyle: "wise", headgear: "straw_hat", weapon: "nunchuck",
+          accessory: "none", pattern: "leaf_vein", legScale: 1.35, wingSpread: 0.28
+        }
+      }
+    ];
+
+    /*************************************************************************
+     * 3. VIRTUAL CANVAS COORDINATES & ACRYLIC ARENA GEOMETRY
+     *************************************************************************/
+    var VW = 1040;
+    var VH = 650;
+    var BOX = {
+      x: 100,
+      y: 205,
+      w: 840,
+      h: 375,
+      midX: 520,
+      floorY: 488
+    };
+
+    /*************************************************************************
+     * 4. MULTI-SEGMENT ELASTIC GRASS STEM ("貓勒／狗尾草" + DEPTH SHADOW)
+     *************************************************************************/
+    class GrassStem {
+      constructor(side) {
+        this.side = side;
+        this.active = false;
+        this.segments = [];
+        var segCount = 10;
+        var baseX = side === "p1" ? BOX.x + 120 : BOX.x + BOX.w - 120;
+        for (var i = 0; i < segCount; i++) {
+          this.segments.push({ x: baseX, y: 120 + i * 16 });
+        }
+        this.tipX = baseX;
+        this.tipY = 260;
+        this.prevTipX = baseX;
+        this.prevTipY = 260;
+        this.speed = 0;
+        this.bounceFlash = 0;
+        this.bittenTimer = 0;
+      }
+
+      update(targetX, targetY, isPinching, dt) {
+        this.prevTipX = this.tipX;
+        this.prevTipY = this.tipY;
+        this.active = isPinching;
+        if (this.bounceFlash > 0) this.bounceFlash = Math.max(0, this.bounceFlash - dt * 3.5);
+        if (this.bittenTimer > 0) this.bittenTimer = Math.max(0, this.bittenTimer - dt);
+
+        var handleX = targetX + (this.side === "p1" ? -42 : 42);
+        var handleY = Math.min(targetY - 125, BOX.y - 25);
+
+        this.segments[0].x += (handleX - this.segments[0].x) * Math.min(1, dt * 22);
+        this.segments[0].y += (handleY - this.segments[0].y) * Math.min(1, dt * 22);
+
+        var lastIdx = this.segments.length - 1;
+        var goalX = isPinching ? targetX : (this.side === "p1" ? BOX.x + 110 : BOX.x + BOX.w - 110);
+        var goalY = isPinching ? targetY : BOX.y - 55;
+
+        var stiffness = this.bittenTimer > 0 ? 5 : 16;
+        this.segments[lastIdx].x += (goalX - this.segments[lastIdx].x) * Math.min(1, dt * stiffness);
+        this.segments[lastIdx].y += (goalY - this.segments[lastIdx].y) * Math.min(1, dt * stiffness);
+
+        var now = performance.now() * 0.006;
+        for (var i = 1; i < lastIdx; i++) {
+          var t = i / lastIdx;
+          var idealX = this.segments[0].x * (1 - t) + this.segments[lastIdx].x * t;
+          var idealY = this.segments[0].y * (1 - t) + this.segments[lastIdx].y * t;
+          var arch = Math.sin(t * Math.PI) * (this.side === "p1" ? -16 : 16);
+          var sway = Math.sin(now + i * 0.6) * (this.bittenTimer > 0 ? 6 : 1.5);
+          this.segments[i].x += (idealX + arch + sway - this.segments[i].x) * Math.min(1, dt * 14);
+          this.segments[i].y += (idealY - this.segments[i].y) * Math.min(1, dt * 14);
+        }
+
+        this.tipX = this.segments[lastIdx].x;
+        this.tipY = this.segments[lastIdx].y;
+        var dx = this.tipX - this.prevTipX;
+        var dy = this.tipY - this.prevTipY;
+        this.speed = Math.hypot(dx, dy) / Math.max(0.008, dt);
+      }
+
+      triggerBounce() {
+        this.bounceFlash = 1.0;
+        var last = this.segments[this.segments.length - 1];
+        last.y -= 36;
+        last.x += this.side === "p1" ? -24 : 24;
+      }
+
+      draw(ctx) {
+        if (!this.active && this.segments[this.segments.length - 1].y < BOX.y - 35) return;
+
+        ctx.save();
+        if (this.tipX > BOX.x && this.tipX < BOX.x + BOX.w && this.tipY > BOX.y - 20) {
+          var distToFloor = Math.max(0, BOX.floorY + 18 - this.tipY);
+          var shadowScale = Math.max(0.28, 1 - distToFloor / 360);
+          ctx.fillStyle = "rgba(23, 23, 23, " + (0.26 * shadowScale) + ")";
+          ctx.beginPath();
+          ctx.ellipse(this.tipX, BOX.floorY + 22, 22 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(this.segments[0].x, this.segments[0].y);
+        for (var i = 1; i < this.segments.length; i++) {
+          ctx.lineTo(this.segments[i].x, this.segments[i].y);
+        }
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 7;
+        ctx.stroke();
+
+        ctx.strokeStyle = this.bounceFlash > 0.2 ? "#ef4444" : "#84cc16";
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        var tip = this.segments[this.segments.length - 1];
+        var prev = this.segments[this.segments.length - 2];
+        var ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+
+        ctx.translate(tip.x, tip.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = this.bounceFlash > 0.2 ? "#fca5a5" : "#fef08a";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(6, 0, 14, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "#5c4d26";
+        ctx.lineWidth = 1.4;
+        for (var k = -2; k <= 2; k++) {
+          ctx.beginPath();
+          ctx.moveTo(4, k * 2);
+          ctx.lineTo(18, k * 4.2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    /*************************************************************************
+     * 5. PROCEDURAL COMIC CRICKET RENDERER (4 DISTINCT MANGA ARCHETYPES)
+     *************************************************************************/
+    function drawComicCricket(ctx, data, state) {
+      var v = data.visual;
+      var arch = v.archetype || "tank";
+      var facing = state.facing || 1;
+      var scale = state.scale || 1;
+      var mood = state.mood || "calm";
+      var walk = state.walkCycle || 0;
+      var jawOpen = state.jawOpen || 0;
+      var wingBuzz = state.wingBuzz || 0;
+      var ink = "#2b1d14";
+
+      var bodyW = arch === "tank" ? 44 : arch === "jumper" ? 37 : arch === "singer" ? 35 : 39;
+      var bodyH = arch === "tank" ? 26 : arch === "jumper" ? 18 : arch === "singer" ? 21 : 21;
+      var headR = arch === "tank" ? 21 : arch === "singer" ? 21.5 : arch === "jumper" ? 17.5 : 19.5;
+      var headX = arch === "tank" ? 36 : arch === "jumper" ? 38 : 34;
+      var headY = arch === "jumper" ? -12 : arch === "singer" ? -10 : -8;
+      var legS = v.legScale || 1.0;
+
+      var bobY = Math.sin(walk * 2) * (mood === "fired" ? 2.5 : 1.4);
+      var tilt = mood === "fired" ? -0.1 : mood === "scared" ? 0.14 : mood === "victory" ? -0.15 : 0;
+
+      ctx.save();
+      ctx.translate(state.x, state.y);
+
+      ctx.fillStyle = "rgba(43, 29, 20, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, 26 * scale, 48 * scale, 10 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(facing * scale, scale);
+      ctx.translate(0, bobY);
+      ctx.rotate(tilt);
+
+      if (mood === "fired" || mood === "victory") {
+        ctx.save();
+        ctx.strokeStyle = mood === "victory" ? "#f59e0b" : "#ef4444";
+        ctx.lineWidth = 2.8;
+        var pulse = Math.sin(performance.now() * 0.018) * 4;
+        for (var r = 0; r < 6; r++) {
+          var a = (r / 6) * Math.PI * 2 + performance.now() * 0.003;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (46 + pulse), Math.sin(a) * (32 + pulse) - 6);
+          ctx.lineTo(Math.cos(a) * (58 + pulse), Math.sin(a) * (42 + pulse) - 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 1. Tail whiskers & Female ovipositor
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-bodyW + 4, 2);
+      ctx.quadraticCurveTo(-bodyW - 18, -4, -bodyW - 30, -16);
+      ctx.moveTo(-bodyW + 6, 8);
+      ctx.quadraticCurveTo(-bodyW - 15, 6, -bodyW - 26, -2);
+      ctx.stroke();
+
+      if (v.hasOvipositor || data.isFemale) {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-bodyW + 2, 6);
+        ctx.lineTo(-bodyW - 44, 10);
+        ctx.stroke();
+        ctx.strokeStyle = "#f472b6";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-bodyW + 2, 6);
+        ctx.lineTo(-bodyW - 44, 10);
+        ctx.stroke();
+      }
+
+      // 2. Back jumping leg
+      drawSerratedHindLeg(ctx, -12, 4, legS * 0.94, v.bodyDark, ink, Math.sin(walk) * 0.14 - 0.06, true);
+
+      // 3. Cape accessory
+      if (v.accessory === "red_cape" || v.accessory === "blue_cape") {
+        var wave = Math.sin(performance.now() * 0.01) * 5;
+        ctx.fillStyle = v.accessory === "red_cape" ? "#dc2626" : "#38bdf8";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(14, -14);
+        ctx.quadraticCurveTo(-22, -26 + wave, -56, -8 + wave);
+        ctx.lineTo(-48, 12 + wave * 0.5);
+        ctx.quadraticCurveTo(-16, 2, 12, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 4. Segmented abdomen & carapace
+      var bodyGrad = ctx.createLinearGradient(0, -bodyH, 0, bodyH);
+      bodyGrad.addColorStop(0, v.bodyLight);
+      bodyGrad.addColorStop(0.45, v.bodyColor);
+      bodyGrad.addColorStop(1, v.bodyDark);
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(-6, 4, bodyW, bodyH, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(43, 29, 20, 0.45)";
+      ctx.lineWidth = 2;
+      for (var s = -26; s <= 4; s += 11) {
+        ctx.beginPath();
+        ctx.arc(s, 6, bodyH * 0.78, -0.65, 0.7);
+        ctx.stroke();
+      }
+
+      if (v.pattern === "tiger") {
+        ctx.fillStyle = "#3e2714";
+        for (var tx = -30; tx <= 4; tx += 12) {
+          ctx.beginPath();
+          ctx.ellipse(tx, -6, 3.2, 9, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (v.pattern === "lightning") {
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-26, 2);
+        ctx.lineTo(-14, -6);
+        ctx.lineTo(-8, 4);
+        ctx.lineTo(6, -6);
+        ctx.stroke();
+      }
+
+      // 5. Wings
+      var wingLift = (v.wingSpread || 0.25) + (mood === "fired" || mood === "victory" ? 0.55 : 0) + Math.sin(performance.now() * 0.055) * wingBuzz * 0.28;
+      ctx.save();
+      ctx.translate(6, -bodyH * 0.45);
+
+      ctx.save();
+      ctx.rotate(-0.18 - wingLift * 0.72);
+      ctx.fillStyle = v.wingColor;
+      ctx.globalAlpha = 0.78;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(-28, -4, 34, 11, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(-0.08 - wingLift * 0.48);
+      ctx.fillStyle = v.wingColor;
+      ctx.globalAlpha = 0.88;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(-26, 0, 36, 12.5, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(43, 29, 20, 0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(4, 0); ctx.lineTo(-52, -2);
+      ctx.moveTo(-12, -1); ctx.lineTo(-36, -8);
+      ctx.moveTo(-16, 1); ctx.lineTo(-40, 7);
+      ctx.stroke();
+      ctx.restore();
+
+      if (wingLift > 0.75) {
+        ctx.strokeStyle = "#5c3a21";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(-28, -28, 16, Math.PI * 1.15, Math.PI * 1.65);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-28, -32, 22, Math.PI * 1.2, Math.PI * 1.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 6. Thorax & Chest accessories
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.ellipse(16, -2, 18, bodyH * 0.84, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(15, -bodyH * 0.45, 11, 4.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (v.accessory === "green_scarf") {
+        ctx.fillStyle = "#22c55e";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(23, -1, 10, 16, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(22, 12); ctx.lineTo(10, 24); ctx.lineTo(20, 22); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (v.accessory === "rope_sash") {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15);
+        ctx.stroke();
+        ctx.strokeStyle = "#e6c387";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (v.accessory === "red_bib") {
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(10, 4); ctx.lineTo(29, 2); ctx.lineTo(22, 22); ctx.lineTo(4, 18); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 10px 'Noto Sans TC'";
+        ctx.fillText("福", 11, 16);
+      } else if (v.accessory === "bandaid") {
+        ctx.save();
+        ctx.translate(-8, -10);
+        ctx.rotate(-0.3);
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.fillRect(-10, -4, 20, 8);
+        ctx.strokeRect(-10, -4, 20, 8);
+        ctx.fillStyle = "#e6b89c";
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.restore();
+      }
+
+      // 7. Legs
+      var stepA = Math.sin(walk * 2) * 5;
+      var stepB = Math.cos(walk * 2) * 5;
+      drawWalkingLeg(ctx, 4, 12, -4 + stepA, 28, v.bodyDark, ink);
+      drawWalkingLeg(ctx, 20, 12, 26 + stepB, 28, v.bodyColor, ink);
+      drawSerratedHindLeg(ctx, -18, 6, legS, v.bodyColor, ink, Math.sin(walk) * 0.14, false);
+
+      // 8. Head, Antennae, Eyes & Jaws
+      ctx.save();
+      ctx.translate(headX, headY);
+
+      var antWave = Math.sin(performance.now() * 0.009) * (mood === "fired" ? 8 : 3);
+      var antBack = mood === "scared" ? -26 : 0;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(4, -headR + 3);
+      ctx.quadraticCurveTo(22 + antBack, -headR - 26 + antWave, 44 + antBack, -headR - 22 + antWave);
+      ctx.moveTo(-2, -headR + 4);
+      ctx.quadraticCurveTo(10 + antBack, -headR - 32 - antWave * 0.6, 32 + antBack, -headR - 36 - antWave);
+      ctx.stroke();
+
+      var headGrad = ctx.createRadialGradient(-4, -6, 3, 0, 0, headR * 1.1);
+      headGrad.addColorStop(0, v.bodyLight);
+      headGrad.addColorStop(0.55, v.bodyColor);
+      headGrad.addColorStop(1, v.bodyDark);
+      ctx.fillStyle = headGrad;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, headR * 1.05, headR * 0.96, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      var jawSpread = (mood === "fired" ? 0.55 : 0.08) + jawOpen * 0.55;
+      var jawLen = arch === "tank" ? 16 : arch === "jumper" ? 19 : 13;
+      ctx.fillStyle = v.bodyDark;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+
+      ctx.save();
+      ctx.translate(headR * 0.68, 6);
+      ctx.rotate(-jawSpread);
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.quadraticCurveTo(jawLen * 0.7, -5, jawLen, 2);
+      ctx.lineTo(2, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(headR * 0.62, 11);
+      ctx.rotate(jawSpread * 0.95);
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.quadraticCurveTo(jawLen * 0.65, 5, jawLen * 0.92, -1);
+      ctx.lineTo(1, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      drawMangaEye(ctx, 7, -3, v.eyeStyle, mood, ink);
+      drawHeadgear(ctx, v.headgear, headR, ink);
+      ctx.restore();
+
+      // 10. Weapon / Pose
+      drawWeaponPose(ctx, v.weapon, v.bodyColor, v.bodyLight, ink, mood);
+
+      // 11. Mood Effects
+      if (mood === "scared" || mood === "tired") {
+        ctx.fillStyle = "#38bdf8";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(headX - 8, headY - headR - 14);
+        ctx.quadraticCurveTo(headX - 15, headY - headR - 2, headX - 8, headY - headR - 1);
+        ctx.quadraticCurveTo(headX - 1, headY - headR - 2, headX - 8, headY - headR - 14);
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (mood === "scared" && state.surrender) {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -bodyH); ctx.lineTo(-4, -bodyH - 36);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-4, -bodyH - 36, 26, 17);
+        ctx.strokeRect(-4, -bodyH - 36, 26, 17);
+      }
+      if (mood === "romance") {
+        var hBob = Math.sin(performance.now() * 0.008) * 5;
+        drawMiniHeart(ctx, headX + 8, headY - headR - 18 + hBob, 9, "#f43f5e", ink);
+        drawMiniHeart(ctx, headX - 14, headY - headR - 28 - hBob, 6, "#fb7185", ink);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSerratedHindLeg(ctx, ox, oy, legScale, color, ink, swing, isBack) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(swing);
+      var kneeX = -22 * legScale;
+      var kneeY = -30 * legScale;
+      var footX = -46 * legScale;
+      var footY = 22;
+
+      ctx.fillStyle = color;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = isBack ? 2.4 : 2.8;
+      ctx.beginPath();
+      ctx.moveTo(4, 2);
+      ctx.quadraticCurveTo(kneeX * 0.35 - 10, kneeY * 0.72 - 6, kneeX, kneeY);
+      ctx.quadraticCurveTo(kneeX * 0.55 + 8, kneeY * 0.35 + 8, -4, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (!isBack) {
+        ctx.strokeStyle = "rgba(43, 29, 20, 0.35)";
+        ctx.lineWidth = 1.6;
+        for (var m = 0.25; m <= 0.75; m += 0.22) {
+          var mx = kneeX * m;
+          var my = kneeY * m;
+          ctx.beginPath();
+          ctx.moveTo(mx - 4, my + 2);
+          ctx.lineTo(mx + 3, my - 4);
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = isBack ? 3.2 : 3.8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(kneeX, kneeY);
+      ctx.lineTo(footX, footY);
+      ctx.lineTo(footX - 8, footY + 3);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.8;
+      for (var sp = 0.25; sp <= 0.8; sp += 0.18) {
+        var sx = kneeX + (footX - kneeX) * sp;
+        var sy = kneeY + (footY - kneeY) * sp;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - 6, sy - 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawWalkingLeg(ctx, ox, oy, fx, fy, color, ink) {
+      var mx = (ox + fx) * 0.5 + 3;
+      var my = (oy + fy) * 0.5 - 4;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(fx, fy);
+      ctx.lineTo(fx + 6, fy + 1);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    function drawMangaEye(ctx, ex, ey, style, mood, ink) {
+      ctx.save();
+      ctx.translate(ex, ey);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7.5, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      var pupilR = mood === "scared" ? 2.4 : 4.2;
+      ctx.fillStyle = "#171717";
+      ctx.beginPath();
+      ctx.arc(2.2, 0.5, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0.8, -2.2, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.8;
+      if (mood === "fired" || style === "fierce" || style === "sharp") {
+        ctx.beginPath();
+        ctx.moveTo(-8, -8);
+        ctx.lineTo(9, -3);
+        ctx.stroke();
+      } else if (style === "deadpan" || style === "wise") {
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fillRect(-7, -8, 14, 5);
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(8, -3);
+        ctx.stroke();
+      } else if (mood === "scared") {
+        ctx.beginPath();
+        ctx.moveTo(-7, -4);
+        ctx.lineTo(6, -10);
+        ctx.stroke();
+      }
+
+      if (style === "cheerful" && mood !== "fired" && mood !== "scared") {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(2, 9, 4.2, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHeadgear(ctx, gear, headR, ink) {
+      if (!gear || gear === "none") return;
+      var wave = Math.sin(performance.now() * 0.012) * 4;
+      ctx.save();
+
+      if (gear === "red_headband" || gear === "chef_band") {
+        var bandColor = gear === "red_headband" ? "#e63946" : "#f8fafc";
+        ctx.fillStyle = bandColor;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-headR + 1, -headR + 3, headR * 1.95, 7, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-headR + 2, -headR + 6);
+        ctx.quadraticCurveTo(-headR - 18, -headR - 4 + wave, -headR - 30, -headR + 3 + wave);
+        ctx.lineTo(-headR - 25, -headR + 10 + wave);
+        ctx.quadraticCurveTo(-headR - 14, -headR + 5, -headR + 2, -headR + 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "ninja_band") {
+        ctx.fillStyle = "#efe3c2";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(-headR + 2, -headR + 2, headR * 1.85, 6.5, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(-headR, -headR + 5, 5, 4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "spiky_hair") {
+        ctx.fillStyle = "#8a2614";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -headR + 4);
+        ctx.lineTo(-6, -headR - 12);
+        ctx.lineTo(1, -headR + 1);
+        ctx.lineTo(8, -headR - 10);
+        ctx.lineTo(12, -headR + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "white_brows") {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-4, -9);
+        ctx.quadraticCurveTo(6, -16, 18, -8);
+        ctx.stroke();
+      } else if (gear === "sunglasses") {
+        ctx.fillStyle = "#171717";
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-1, -10, 17, 11, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(3, -8); ctx.lineTo(7, -1);
+        ctx.stroke();
+      } else if (gear === "ninja_mask") {
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 4, headR * 0.96, 0.05, Math.PI - 0.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "sakura") {
+        ctx.translate(-4, -headR + 2);
+        ctx.fillStyle = "#fbcfe8";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.8;
+        for (var p = 0; p < 5; p++) {
+          var a = (p / 5) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 3, a, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (gear === "samurai_helm") {
+        ctx.fillStyle = "#334155";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, -4, headR * 1.08, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(4, -headR - 2);
+        ctx.lineTo(14, -headR - 18);
+        ctx.lineTo(8, -headR - 6);
+        ctx.lineTo(-4, -headR - 17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "straw_hat") {
+        ctx.fillStyle = "#eab308";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-34, -headR + 5);
+        ctx.quadraticCurveTo(0, -headR - 22, 34, -headR + 5);
+        ctx.quadraticCurveTo(0, -headR + 10, -34, -headR + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "crown") {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-12, -headR + 3);
+        ctx.lineTo(-15, -headR - 12);
+        ctx.lineTo(-5, -headR - 4);
+        ctx.lineTo(0, -headR - 15);
+        ctx.lineTo(6, -headR - 4);
+        ctx.lineTo(15, -headR - 12);
+        ctx.lineTo(12, -headR + 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#e63946";
+        ctx.beginPath();
+        ctx.arc(0, -headR - 2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (gear === "pirate_patch") {
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, -4, headR * 1.02, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-12, -10); ctx.lineTo(14, 0);
+        ctx.stroke();
+        ctx.fillStyle = "#171717";
+        ctx.beginPath();
+        ctx.ellipse(7, -3, 7, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (gear === "thunder_horns") {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-8, -headR + 4); ctx.lineTo(-16, -headR - 16); ctx.lineTo(-1, -headR + 1);
+        ctx.moveTo(4, -headR + 2); ctx.lineTo(14, -headR - 18); ctx.lineTo(12, -headR + 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (gear === "lion_hood") {
+        ctx.fillStyle = "#ef4444";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(-2, -6, headR * 1.15, Math.PI * 0.9, Math.PI * 2.08);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fde047";
+        for (var k = -16; k <= 12; k += 8) {
+          ctx.beginPath();
+          ctx.arc(k, -headR - 3, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawWeaponPose(ctx, weapon, bodyColor, bodyLight, ink, mood) {
+      if (!weapon || weapon === "none") return;
+      var swing = Math.sin(performance.now() * (mood === "fired" ? 0.018 : 0.007)) * 0.16;
+      ctx.save();
+
+      if (weapon === "fists") {
+        ctx.fillStyle = bodyColor;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.6;
+        ctx.save();
+        ctx.translate(48, 4 + Math.sin(performance.now() * 0.01) * 2.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(28, 12, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (weapon === "grass_sword" || weapon === "ice_sword" || weapon === "cutlass") {
+        ctx.translate(42, 6);
+        ctx.rotate(-0.35 + swing);
+        ctx.fillStyle = weapon === "ice_sword" ? "#7dd3fc" : weapon === "cutlass" ? "#cbd5e1" : "#65a30d";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        if (weapon === "cutlass") {
+          ctx.quadraticCurveTo(22, -14, 34, -34);
+          ctx.quadraticCurveTo(18, -26, -4, -6);
+        } else {
+          ctx.lineTo(14, -36);
+          ctx.lineTo(2, -32);
+          ctx.lineTo(-5, -3);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-8, -1); ctx.lineTo(6, 3);
+        ctx.stroke();
+      } else if (weapon === "bamboo_staff") {
+        ctx.translate(42, 6);
+        ctx.rotate(0.15 + swing * 0.5);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 22); ctx.stroke();
+        ctx.strokeStyle = "#84cc16";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 22); ctx.stroke();
+      } else if (weapon === "leaf_fan") {
+        ctx.translate(40, 8);
+        ctx.rotate(-0.3 + swing);
+        ctx.fillStyle = "#4ade80";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 22, -1.25, -0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (weapon === "spatula") {
+        ctx.translate(44, 6);
+        ctx.rotate(-0.3 + swing);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(8, -18); ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(2, -32, 16, 15);
+        ctx.strokeRect(2, -32, 16, 15);
+      } else if (weapon === "mic") {
+        ctx.translate(44, 8);
+        ctx.rotate(-0.25 + swing);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(6, -12); ctx.stroke();
+        ctx.fillStyle = "#facc15";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(8, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (weapon === "nunchuck") {
+        ctx.translate(42, 8);
+        ctx.rotate(swing * 1.4);
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(-3, -18, 6, 18);
+        ctx.strokeRect(-3, -18, 6, 18);
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, -24); ctx.stroke();
+        ctx.fillRect(12, -24, 16, 6);
+        ctx.strokeRect(12, -24, 16, 6);
+      } else if (weapon === "notes") {
+        var nBob = Math.sin(performance.now() * 0.008) * 4;
+        ctx.fillStyle = "#92400e";
+        ctx.font = "900 18px sans-serif";
+        ctx.fillText("♪", 46, -18 + nBob);
+        ctx.fillText("♫", -22, -36 - nBob);
+      }
+      ctx.restore();
+    }
+
+    function drawMiniHeart(ctx, x, y, r, color, ink) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.6);
+      ctx.bezierCurveTo(-r, -r * 0.2, -r * 0.8, -r, 0, -r * 0.35);
+      ctx.bezierCurveTo(r * 0.8, -r, r, -r * 0.2, 0, r * 0.6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderMenuShowcase() {
+      var sc = document.getElementById("menuShowcaseCanvas");
+      if (!sc) return;
+      if (sc.width !== 640 || sc.height !== 96) {
+        sc.width = 640;
+        sc.height = 96;
+      }
+      var sctx = sc.getContext("2d");
+      sctx.clearRect(0, 0, sc.width, sc.height);
+      var featured = CRICKET_ROSTER.slice(0, 5);
+      var t = performance.now() * 0.003;
+      featured.forEach(function (c, idx) {
+        drawComicCricket(sctx, c, {
+          x: 68 + idx * 126,
+          y: 60,
+          facing: 1,
+          scale: 0.6,
+          mood: "calm",
+          walkCycle: t + idx * 0.8
+        });
+      });
+    }
+
+    /*************************************************************************
+     * 6. INPUT CONTROLLER (WEBCAM MEDIAPIPE HANDS + MOUSE/TOUCH FALLBACK)
+     *************************************************************************/
+    class InputController {
+      constructor(canvas, videoEl) {
+        this.canvas = canvas;
+        this.video = videoEl;
+        this.useWebcam = false;
+        this.is2P = false;
+        this.camReady = false;
+        this.hands = null;
+        this.stream = null;
+        this.processing = false;
+
+        this.p1 = { x: 300, y: 320, prevX: 300, prevY: 320, pinching: false, visible: false, speed: 0 };
+        this.p2 = { x: 740, y: 320, prevX: 740, prevY: 320, pinching: false, visible: false, speed: 0 };
+
+        this.bindPointerEvents();
+      }
+
+      bindPointerEvents() {
+        var self = this;
+        var toVirtual = function (e) {
+          var rect = self.canvas.getBoundingClientRect();
+          var cx = e.touches ? e.touches[0].clientX : e.clientX;
+          var cy = e.touches ? e.touches[0].clientY : e.clientY;
+          return {
+            x: ((cx - rect.left) / rect.width) * VW,
+            y: ((cy - rect.top) / rect.height) * VH
+          };
+        };
+
+        var onMove = function (e) {
+          if (self.useWebcam) return;
+          var pos = toVirtual(e);
+          var target = (self.is2P && pos.x >= VW * 0.5) ? self.p2 : self.p1;
+          target.prevX = target.x;
+          target.prevY = target.y;
+          target.x = pos.x;
+          target.y = pos.y;
+          target.visible = true;
+          target.speed = Math.hypot(target.x - target.prevX, target.y - target.prevY) * 60;
+        };
+
+        var onDown = function (e) {
+          SoundFX.init();
+          if (self.useWebcam) return;
+          var pos = toVirtual(e);
+          var target = (self.is2P && pos.x >= VW * 0.5) ? self.p2 : self.p1;
+          target.x = pos.x;
+          target.y = pos.y;
+          target.pinching = true;
+          target.visible = true;
+        };
+
+        var onUp = function () {
+          if (self.useWebcam) return;
+          self.p1.pinching = false;
+          self.p2.pinching = false;
+        };
+
+        this.canvas.addEventListener("mousemove", onMove);
+        this.canvas.addEventListener("mousedown", onDown);
+        window.addEventListener("mouseup", onUp);
+        this.canvas.addEventListener("touchstart", function (e) { onDown(e); }, { passive: true });
+        this.canvas.addEventListener("touchmove", function (e) { onMove(e); }, { passive: true });
+        window.addEventListener("touchend", onUp);
+      }
+
+      async enableWebcam(showHelpOnFail, forceDirect) {
+        if (!forceDirect && isBlockedGasIframe()) {
+          openExternalOrGuide();
+          return false;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          var noApiMsg = "此環境未開放 navigator.mediaDevices（必須在 https:// 獨立網域或 localhost 開啟，不可用 file:// 或受限 iframe）。";
+          showToast("⚠️ 無法存取攝影機，請使用 HTTPS 獨立網域開啟");
+          if (showHelpOnFail !== false) showCamHelpModal(noApiMsg);
+          this.disableWebcam();
+          return false;
+        }
+        try {
+          try {
+            this.stream = await navigator.mediaDevices.getUserMedia({
+              video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+              audio: false
+            });
+          } catch (constraintErr) {
+            this.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          this.video.srcObject = this.stream;
+          await this.video.play();
+
+          var self = this;
+          if (typeof Hands !== "undefined") {
+            this.hands = new Hands({
+              locateFile: function (file) {
+                return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + file;
+              }
+            });
+            this.hands.setOptions({
+              maxNumHands: 2,
+              modelComplexity: 0,
+              minDetectionConfidence: 0.6,
+              minTrackingConfidence: 0.55
+            });
+            this.hands.onResults(function (res) { self.onHandResults(res); });
+          }
+
+          this.useWebcam = true;
+          this.camReady = true;
+          this.updateCamUI();
+          this.pumpWebcam();
+          document.getElementById("overlayCamHelp").classList.add("hidden");
+          showToast("📷 視訊體感已啟動！拇指食指捏合即可牽草");
+          return true;
+        } catch (err) {
+          console.warn("Webcam error:", err);
+          var detail = "瀏覽器拒絕啟動鏡頭（" + (err && err.name ? err.name : "Error") + ": " + (err && err.message ? err.message : String(err)) + "）。若目前在 GAS 網址內，請下載 index.html 上傳至 Netlify Drop 即可解鎖！";
+          if (showHelpOnFail !== false) {
+            showCamHelpModal(detail);
+          } else {
+            showToast("⚠️ 鏡頭尚未授權，請確認瀏覽器攝影機權限");
+          }
+          this.disableWebcam();
+          return false;
+        }
+      }
+
+      disableWebcam() {
+        this.useWebcam = false;
+        this.camReady = false;
+        if (this.stream) {
+          this.stream.getTracks().forEach(function (t) { t.stop(); });
+          this.stream = null;
+        }
+        this.updateCamUI();
+      }
+
+      updateCamUI() {
+        var dot = document.getElementById("camStatusDot");
+        var label = document.getElementById("camBtnLabel");
+        if (this.useWebcam && this.camReady) {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black";
+          label.textContent = "視訊體感中 (切滑鼠)";
+        } else {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300 border border-black";
+          label.textContent = isBlockedGasIframe()
+            ? (GAS_EXTERNAL_URL ? "開啟視訊體感 (外部HTTPS)" : "視訊體感設定")
+            : "開啟視訊體感";
+        }
+      }
+
+      async pumpWebcam() {
+        if (!this.useWebcam || !this.camReady) return;
+        if (this.hands && !this.processing && this.video.readyState >= 2) {
+          this.processing = true;
+          try {
+            await this.hands.send({ image: this.video });
+          } catch (e) {}
+          this.processing = false;
+        }
+        var self = this;
+        requestAnimationFrame(function () { self.pumpWebcam(); });
+      }
+
+      onHandResults(results) {
+        var seenP1 = false;
+        var seenP2 = false;
+        var landmarksList = results.multiHandLandmarks || [];
+
+        for (var i = 0; i < landmarksList.length; i++) {
+          var lm = landmarksList[i];
+          var thumb = lm[4];
+          var index = lm[8];
+          var wrist = lm[0];
+          var midMcp = lm[9];
+
+          var mx = (1 - (thumb.x + index.x) * 0.5) * VW;
+          var my = ((thumb.y + index.y) * 0.5) * VH;
+
+          var palmSize = Math.max(0.06, Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y));
+          var pinchRatio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / palmSize;
+
+          var target = this.p1;
+          if (this.is2P) {
+            target = mx < VW * 0.5 ? this.p1 : this.p2;
+          }
+          if (target === this.p1) seenP1 = true;
+          else seenP2 = true;
+
+          target.prevX = target.x;
+          target.prevY = target.y;
+          target.x += (mx - target.x) * 0.42;
+          target.y += (my - target.y) * 0.42;
+          target.speed = Math.hypot(target.x - target.prevX, target.y - target.prevY) * 45;
+          target.visible = true;
+
+          if (!target.pinching && pinchRatio < 0.42) target.pinching = true;
+          else if (target.pinching && pinchRatio > 0.58) target.pinching = false;
+        }
+
+        if (!seenP1) { this.p1.visible = false; this.p1.pinching = false; }
+        if (!seenP2) { this.p2.visible = false; this.p2.pinching = false; }
+      }
+    }
+
+    /*************************************************************************
+     * 7. CRICKET FIGHTER ENTITY
+     *************************************************************************/
+    class CricketFighter {
+      constructor(data, side) {
+        this.data = data;
+        this.side = side;
+        this.resetForRound();
+      }
+
+      resetForRound() {
+        this.x = this.side === "p1" ? BOX.x + 190 : BOX.x + BOX.w - 190;
+        this.y = BOX.floorY;
+        this.vx = 0;
+        this.facing = this.side === "p1" ? 1 : -1;
+        this.walkCycle = 0;
+        this.jawOpen = 0;
+        this.wingBuzz = 0;
+        this.mood = "calm";
+        this.surrender = false;
+
+        this.calmBonus = 0;
+        this.spirit = 28;
+        this.morale = 80 + this.data.hidden.bravery * 0.25;
+        this.stamina = 70 + this.data.hidden.stamina * 0.35;
+        this.actionTimer = 0.5;
+        this.chirpCooldown = 0;
+      }
+
+      isOpenJaw() {
+        return this.spirit >= 75;
+      }
+    }
+
+    /*************************************************************************
+     * 8. CORE GAME ENGINE STATE MACHINE
+     *************************************************************************/
+    var canvas = document.getElementById("gameCanvas");
+    var ctx = canvas.getContext("2d");
+    canvas.width = VW;
+    canvas.height = VH;
+
+    var input = new InputController(canvas, document.getElementById("webcamVideo"));
+
+    var Game = {
+      phase: "MENU",
+      phaseTimer: 0,
+      round: 1,
+      wins: { p1: 0, p2: 0 },
+      fouls: { p1: 0, p2: 0 },
+
+      draftStep: "p1",
+      inspectedId: CRICKET_ROSTER[0].id,
+      hoveredId: null,
+      picks: { p1: null, p2: null },
+
+      c1: null,
+      c2: null,
+      grass1: new GrassStem("p1"),
+      grass2: new GrassStem("p2"),
+
+      gateY: 0,
+      gateGrabbed: false,
+      gateDragStartX: 0,
+      gateWobble: 0,
+
+      effects: [],
+      shakeTimer: 0,
+      foulGraceTimer: 0,
+      foulPauseTimer: 0,
+      lastSnapshotCanvas: null,
+      weighTilt: 0,
+      roundWinner: null,
+      roundWinReason: "",
+
+      setPhase: function (next) {
+        this.phase = next;
+        this.phaseTimer = 0;
+
+        ["overlayMenu", "overlaySelect", "overlayFoul", "overlayResult"].forEach(function (id) {
+          document.getElementById(id).classList.add("hidden");
+        });
+        var actionBtn = document.getElementById("btnPhaseAction");
+        actionBtn.classList.add("hidden");
+
+        switch (next) {
+          case "MENU":
+            document.getElementById("overlayMenu").classList.remove("hidden");
+            setStatusUI("待命中", "請輸入江湖稱號並選擇「視訊鏡頭」或「滑鼠／觸控」開戰！");
+            break;
+
+          case "SELECT":
+            this.draftStep = "p1";
+            this.picks = { p1: null, p2: null };
+            this.round = 1;
+            this.wins = { p1: 0, p2: 0 };
+            this.fouls = { p1: 0, p2: 0 };
+            this.lastSnapshotCanvas = null;
+            renderDraftUI();
+            document.getElementById("overlaySelect").classList.remove("hidden");
+            setStatusUI("相蟲選秀", "20 隻固定漫畫選手登場！無戰力顯示，純靠眼力相蟲出戰！");
+            break;
+
+          case "WEIGH_IN":
+            this.c1 = new CricketFighter(this.picks.p1, "p1");
+            this.c2 = new CricketFighter(this.picks.p2, "p2");
+            this.weighTilt = 0;
+            this.gateY = 0;
+            setStatusUI("盲秤過磅", "【" + this.picks.p1.name.split("・")[0] + "】vs【" + this.picks.p2.name.split("・")[0] + "】量級檢核中（不顯示公克數）！");
+            break;
+
+          case "WALK":
+            this.c1.resetForRound();
+            this.c2.resetForRound();
+            this.gateY = 0;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "略過溜蟀 → 撩撥開牙";
+            setStatusUI("第 " + this.round + " 回・溜蟀暖身", "平穩緩慢左右移動手掌（或滑鼠）引導愛蟲散步，別亂晃以免牠滑倒冒汗！");
+            break;
+
+          case "TEASE":
+            this.gateY = 0;
+            this.gateGrabbed = false;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "撩好了 → 準備抽閘！";
+            setStatusUI("第 " + this.round + " 回・撩撥開牙", "捏合拇指食指（或按住滑鼠）伸出貓勒草，輕撩觸鬚與臉部直到張牙高鳴！");
+            break;
+
+          case "GATE_PULL":
+            this.gateY = 0;
+            this.gateGrabbed = false;
+            this.gateWobble = 0;
+            actionBtn.classList.remove("hidden");
+            actionBtn.textContent = "一鍵快速抽閘";
+            setStatusUI("抽閘開打！", "捏住中央透明隔板上方把手，筆直向上拉起開戰！");
+            break;
+
+          case "FIGHT":
+            this.foulGraceTimer = 1.25;
+            this.foulPauseTimer = 0;
+            this.c1.actionTimer = 0.4;
+            this.c2.actionTimer = 0.4;
+            setStatusUI("第 " + this.round + " 回・激戰中！", "🙌 雙手立即離開紅色警戒框！交戰期間禁止干擾，靜候勝負分曉！");
+            if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
+              this.triggerFemaleRomanceEgg();
+            }
+            break;
+
+          case "ROUND_END":
+            setStatusUI("第 " + this.round + " 回結算", this.roundWinReason);
+            break;
+
+          case "RESULT":
+            generateVictoryPoster();
+            this.uploadMatchToCloud(false);
+            document.getElementById("overlayResult").classList.remove("hidden");
+            SoundFX.playVictory();
+            setStatusUI("賽局結束", "戰報已出爐並同步至 Google 試算表！可下載海報或查看雲端江湖榜！");
+            break;
+        }
+      },
+
+      uploadMatchToCloud: function (isFemaleEgg) {
+        var names = getPlayerNames();
+        var p1Won = this.wins.p1 >= this.wins.p2;
+        var winnerSide = isFemaleEgg ? "流局" : (p1Won ? names.p1 : names.p2);
+        var winnerCricket = isFemaleEgg
+          ? "流局"
+          : (p1Won ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0]);
+
+        GasBridge.saveRecord({
+          mode: input.is2P ? "2P 雙人同框" : "1P vs AI",
+          p1Player: names.p1,
+          p1Cricket: this.picks.p1 ? this.picks.p1.name.split("・")[0] : "-",
+          p2Player: names.p2,
+          p2Cricket: this.picks.p2 ? this.picks.p2.name.split("・")[0] : "-",
+          score: this.wins.p1 + " : " + this.wins.p2,
+          winnerSide: winnerSide,
+          winnerCricket: winnerCricket,
+          foulsP1: this.fouls.p1,
+          foulsP2: this.fouls.p2,
+          femaleEgg: !!isFemaleEgg,
+          reason: this.roundWinReason
+        });
+      },
+
+      addMangaSFX: function (text, x, y, color, size) {
+        this.effects.push({
+          text: text,
+          x: x,
+          y: y,
+          color: color || "#e63946",
+          size: size || 34,
+          life: 1.0,
+          vy: -36,
+          rot: (Math.random() - 0.5) * 0.3
+        });
+      },
+
+      triggerFemaleRomanceEgg: function () {
+        var self = this;
+        this.c1.mood = "romance";
+        this.c2.mood = "romance";
+        SoundFX.playRomance();
+        setTimeout(function () {
+          if (self.phase !== "FIGHT") return;
+          SoundFX.playWhistle();
+          self.addMangaSFX("❤ 居然是雌蟲！？流局！ ❤", VW * 0.5, 290, "#ec4899", 38);
+          showToast("💘 發現雌蟲（尾部有產卵管）！雙方現場談戀愛，裁判吹哨判定流局！");
+          self.roundWinReason = "混入雌蟲現場戀愛！依規只限雄蟲參賽，本局無效流局！";
+          self.uploadMatchToCloud(true);
+          setTimeout(function () {
+            if (self.phase === "FIGHT") self.setPhase("SELECT");
+          }, 3000);
+        }, 900);
+      },
+
+      triggerFoul: function (offender) {
+        if (this.foulPauseTimer > 0) return;
+        var self = this;
+        this.fouls[offender]++;
+        this.foulPauseTimer = 2.6;
+        SoundFX.playWhistle();
+        this.shakeTimer = 0.4;
+
+        var snap = document.getElementById("foulSnapCanvas");
+        snap.width = 480;
+        snap.height = 270;
+        var sctx = snap.getContext("2d");
+        if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
+          sctx.save();
+          sctx.translate(480, 0);
+          sctx.scale(-1, 1);
+          sctx.drawImage(input.video, 0, 0, 480, 270);
+          sctx.restore();
+        } else {
+          sctx.drawImage(canvas, 0, 0, 480, 270);
+        }
+        var copy = document.createElement("canvas");
+        copy.width = 480; copy.height = 270;
+        copy.getContext("2d").drawImage(snap, 0, 0);
+        this.lastSnapshotCanvas = copy;
+
+        var names = getPlayerNames();
+        var whoLabel = offender === "p1" ? ("P1 " + names.p1) : ("P2 " + names.p2);
+        document.getElementById("foulReasonText").textContent = "抓到了！" + whoLabel + " 手部越過紅線干擾交戰！";
+        document.getElementById("foulCountText").textContent =
+          this.fouls[offender] >= 2
+            ? "累計犯規 2 / 2 次 — 裁判直接裁定失格判負！"
+            : "累計犯規 " + this.fouls[offender] + " / 2 次（再犯一次直接判負！）";
+        document.getElementById("overlayFoul").classList.remove("hidden");
+
+        setTimeout(function () {
+          document.getElementById("overlayFoul").classList.add("hidden");
+          if (self.fouls[offender] >= 2 && self.phase === "FIGHT") {
+            var winner = offender === "p1" ? "p2" : "p1";
+            self.wins[winner] = 2;
+            self.roundWinner = winner;
+            self.roundWinReason = whoLabel + " 兩度伸手干擾紅區，裁判直接判失格敗北！";
+            self.setPhase("RESULT");
+          }
+        }, 2400);
+      },
+
+      update: function (dt) {
+        this.phaseTimer += dt;
+        if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+
+        for (var i = this.effects.length - 1; i >= 0; i--) {
+          var ef = this.effects[i];
+          ef.y += ef.vy * dt;
+          ef.life -= dt * 0.9;
+          if (ef.life <= 0) this.effects.splice(i, 1);
+        }
+
+        if (this.phase === "WEIGH_IN") {
+          var wDiff = (this.picks.p2.hidden.weight - this.picks.p1.hidden.weight) * 0.85;
+          this.weighTilt += (wDiff - this.weighTilt) * Math.min(1, dt * 4);
+          if (this.phaseTimer >= 2.8) this.setPhase("WALK");
+        } else if (this.phase === "WALK") {
+          this.updateWalkPhase(dt);
+        } else if (this.phase === "TEASE") {
+          this.updateTeasePhase(dt);
+        } else if (this.phase === "GATE_PULL") {
+          this.updateGatePullPhase(dt);
+        } else if (this.phase === "FIGHT") {
+          this.updateFightPhase(dt);
+        } else if (this.phase === "ROUND_END") {
+          if (this.phaseTimer >= 2.6) {
+            if (this.wins.p1 >= 2 || this.wins.p2 >= 2) {
+              this.setPhase("RESULT");
+            } else {
+              this.round++;
+              this.c1.resetForRound();
+              this.c2.resetForRound();
+              this.setPhase("TEASE");
+            }
+          }
+        }
+      },
+
+      updateWalkPhase: function (dt) {
+        var self = this;
+        var updateWalker = function (c, hand, isAI) {
+          if (isAI) {
+            c.x += Math.sin(self.phaseTimer * 2.2) * 38 * dt;
+            c.walkCycle += dt * 5;
+            c.calmBonus = Math.min(15, c.calmBonus + dt * 2.6);
+            return;
+          }
+          var minX = c.side === "p1" ? BOX.x + 85 : BOX.midX + 85;
+          var maxX = c.side === "p1" ? BOX.midX - 85 : BOX.x + BOX.w - 85;
+          var targetX = Math.max(minX, Math.min(maxX, hand.x));
+          var dx = targetX - c.x;
+
+          if (hand.speed > 780) {
+            c.mood = "scared";
+            c.calmBonus = Math.max(-8, c.calmBonus - dt * 6);
+            if (Math.random() < 0.05) self.addMangaSFX("滑！", c.x, c.y - 52, "#38bdf8", 24);
+          } else {
+            c.mood = "calm";
+            c.x += dx * Math.min(1, dt * 2.6);
+            if (Math.abs(dx) > 6) {
+              c.walkCycle += dt * 7;
+              c.calmBonus = Math.min(18, c.calmBonus + dt * 3.5);
+            }
+          }
+        };
+
+        updateWalker(this.c1, input.p1, false);
+        updateWalker(this.c2, input.p2, !input.is2P);
+
+        if (this.phaseTimer >= 5.5) {
+          this.setPhase("TEASE");
+        }
+      },
+
+      updateTeasePhase: function (dt) {
+        var p1TargetX = Math.max(BOX.x + 25, Math.min(BOX.midX - 25, input.p1.x));
+        var p1TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 20, input.p1.y));
+        this.grass1.update(p1TargetX, p1TargetY, input.p1.pinching, dt);
+        this.applyGrassToCricket(this.grass1, this.c1, dt);
+
+        if (input.is2P) {
+          var p2TargetX = Math.max(BOX.midX + 25, Math.min(BOX.x + BOX.w - 25, input.p2.x));
+          var p2TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 20, input.p2.y));
+          this.grass2.update(p2TargetX, p2TargetY, input.p2.pinching, dt);
+          this.applyGrassToCricket(this.grass2, this.c2, dt);
+        } else {
+          var aiX = this.c2.x - 44 + Math.sin(this.phaseTimer * 5.2) * 24;
+          var aiY = this.c2.y - 18 + Math.cos(this.phaseTimer * 4.1) * 14;
+          this.grass2.update(aiX, aiY, this.c2.spirit < 86, dt);
+          this.applyGrassToCricket(this.grass2, this.c2, dt);
+        }
+
+        var self = this;
+        [this.c1, this.c2].forEach(function (c) {
+          c.walkCycle += dt * (c.isOpenJaw() ? 10 : 3);
+          c.jawOpen = c.isOpenJaw() ? 0.85 : Math.max(0, (c.spirit - 35) / 65);
+          c.wingBuzz = c.isOpenJaw() ? 1 : Math.max(0, (c.spirit - 45) / 60);
+          if (c.isOpenJaw()) {
+            c.mood = "fired";
+            c.chirpCooldown -= dt;
+            if (c.chirpCooldown <= 0) {
+              c.chirpCooldown = 1.45;
+              SoundFX.playChirp(c.data.hidden.pitch, 3);
+              self.addMangaSFX("嘶——！！", c.x, c.y - 68, "#e63946", 30);
+            }
+          }
+        });
+
+        var duration = this.round === 1 ? 10.5 : 7.5;
+        if (this.phaseTimer >= duration || (this.c1.isOpenJaw() && this.c2.isOpenJaw() && this.phaseTimer > 3.5)) {
+          this.setPhase("GATE_PULL");
+        }
+      },
+
+      applyGrassToCricket: function (grass, c, dt) {
+        if (!grass.active) return;
+        var headX = c.x + c.facing * 36;
+        var headY = c.y - 14;
+        var dist = Math.hypot(grass.tipX - headX, grass.tipY - headY);
+
+        if (dist < 62) {
+          var temper = c.data.hidden.temper;
+          if (grass.speed > 620) {
+            grass.triggerBounce();
+            SoundFX.playJawSnap();
+            if (temper === "fierce") {
+              grass.bittenTimer = 0.7;
+              this.addMangaSFX("咬草！喀嚓！", headX, headY - 38, "#f97316", 24);
+              c.stamina = Math.max(40, c.stamina - 4);
+            } else if (temper === "timid") {
+              c.spirit = Math.max(10, c.spirit - 14);
+              c.mood = "scared";
+              this.addMangaSFX("嚇！！", headX, headY - 38, "#38bdf8", 24);
+            } else {
+              this.addMangaSFX("咚！", headX, headY - 34, "#ef4444", 22);
+            }
+          } else if (grass.speed > 35) {
+            SoundFX.playGrassRustle(Math.min(1, grass.speed / 350));
+            var rate = temper === "slow" ? 16 : temper === "timid" ? 21 : 27;
+            var prevOpen = c.isOpenJaw();
+            c.spirit = Math.min(100, c.spirit + rate * dt);
+            if (!prevOpen && c.isOpenJaw()) {
+              SoundFX.playChirp(c.data.hidden.pitch, 4);
+              this.addMangaSFX("開牙！！", c.x, c.y - 72, "#dc2626", 36);
+            }
+          }
+        }
+      },
+
+      updateGatePullPhase: function (dt) {
+        var self = this;
+        var handleX = BOX.midX;
+        var handleY = BOX.y + this.gateY - 14;
+
+        var checkGrab = function (hand) {
+          if (hand.pinching && Math.hypot(hand.x - handleX, hand.y - handleY) < 95) {
+            self.gateGrabbed = true;
+            self.gateDragStartX = hand.x;
+          }
+          if (self.gateGrabbed && hand.pinching) {
+            var desiredY = Math.min(0, Math.max(-310, hand.y - BOX.y + 14));
+            if (desiredY < self.gateY) {
+              self.gateY = desiredY;
+            }
+            self.gateWobble = Math.max(self.gateWobble, Math.abs(hand.x - self.gateDragStartX));
+          }
+        };
+
+        checkGrab(input.p1);
+        if (input.is2P) checkGrab(input.p2);
+
+        if (!input.p1.pinching && !input.p2.pinching) {
+          this.gateGrabbed = false;
+        }
+
+        if (this.gateY <= -225) {
+          var smooth = this.gateWobble < 68;
+          SoundFX.playGatePull(smooth);
+          if (smooth) {
+            this.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 40);
+          } else {
+            this.shakeTimer = 0.35;
+            this.addMangaSFX("匡噹！！", BOX.midX, 240, "#f97316", 38);
+            [this.c1, this.c2].forEach(function (c) {
+              if (c.data.hidden.temper === "timid") {
+                c.morale -= 14;
+                c.mood = "scared";
+              }
+            });
+          }
+          this.setPhase("FIGHT");
+        }
+      },
+
+      updateFightPhase: function (dt) {
+        if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
+          this.c1.walkCycle += dt * 3;
+          this.c2.walkCycle += dt * 3;
+          return;
+        }
+
+        if (this.foulPauseTimer > 0) {
+          this.foulPauseTimer -= dt;
+          return;
+        }
+
+        if (this.foulGraceTimer > 0) {
+          this.foulGraceTimer -= dt;
+        } else {
+          var inRedBox = function (hand) {
+            var activeCheck = input.useWebcam ? hand.visible : (hand.pinching || hand.speed > 420);
+            return activeCheck &&
+              hand.x > BOX.x + 15 && hand.x < BOX.x + BOX.w - 15 &&
+              hand.y > BOX.y + 15 && hand.y < BOX.y + BOX.h - 15;
+          };
+          if (inRedBox(input.p1)) {
+            this.triggerFoul("p1");
+            return;
+          }
+          if (input.is2P && inRedBox(input.p2)) {
+            this.triggerFoul("p2");
+            return;
+          }
+        }
+
+        var c1 = this.c1;
+        var c2 = this.c2;
+        var dist = c2.x - c1.x;
+
+        c1.facing = 1;
+        c2.facing = -1;
+        c1.walkCycle += dt * 11;
+        c2.walkCycle += dt * 11;
+
+        if (dist > 118) {
+          var s1 = 90 + c1.data.hidden.speed * 1.1 + (c1.isOpenJaw() ? 35 : 0);
+          var s2 = 90 + c2.data.hidden.speed * 1.1 + (c2.isOpenJaw() ? 35 : 0);
+          c1.x += s1 * dt;
+          c2.x -= s2 * dt;
+          c1.mood = c1.isOpenJaw() ? "fired" : "calm";
+          c2.mood = c2.isOpenJaw() ? "fired" : "calm";
+        } else {
+          c1.actionTimer -= dt;
+          if (c1.actionTimer <= 0) {
+            c1.actionTimer = 0.58 + Math.random() * 0.35;
+
+            var atk1 = (c1.data.hidden.power * 0.6 + c1.spirit * 0.35 + c1.calmBonus) * (0.82 + Math.random() * 0.36);
+            var atk2 = (c2.data.hidden.power * 0.6 + c2.spirit * 0.35 + c2.calmBonus) * (0.82 + Math.random() * 0.36);
+            var chirp1 = c1.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
+            var chirp2 = c2.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
+
+            var midX = (c1.x + c2.x) * 0.5;
+            this.shakeTimer = 0.16;
+
+            if (Math.random() < 0.36) {
+              if (chirp1 >= chirp2) {
+                SoundFX.playChirp(c1.data.hidden.pitch, 4);
+                c1.wingBuzz = 1;
+                c2.morale -= 14 + (chirp1 - chirp2) * 0.25;
+                c2.x = Math.min(BOX.x + BOX.w - 80, c2.x + 38);
+                c2.mood = "scared";
+                this.addMangaSFX("嘶——！氣勢壓制！", c1.x, c1.y - 76, "#f59e0b", 28);
+              } else {
+                SoundFX.playChirp(c2.data.hidden.pitch, 4);
+                c2.wingBuzz = 1;
+                c1.morale -= 14 + (chirp2 - chirp1) * 0.25;
+                c1.x = Math.max(BOX.x + 80, c1.x - 38);
+                c1.mood = "scared";
+                this.addMangaSFX("嘶——！氣勢壓制！", c2.x, c2.y - 76, "#f59e0b", 28);
+              }
+            } else {
+              var heavy = Math.abs(atk1 - atk2) > 16;
+              SoundFX.playClash(heavy);
+              c1.jawOpen = 1;
+              c2.jawOpen = 1;
+              c1.stamina -= 7;
+              c2.stamina -= 7;
+
+              if (atk1 >= atk2) {
+                c2.morale -= 16 + (atk1 - atk2) * 0.32;
+                c2.x = Math.min(BOX.x + BOX.w - 75, c2.x + 56);
+                c1.x = Math.min(BOX.midX + 120, c1.x + 16);
+                this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+              } else {
+                c1.morale -= 16 + (atk2 - atk1) * 0.32;
+                c1.x = Math.max(BOX.x + 75, c1.x - 56);
+                c2.x = Math.max(BOX.midX - 120, c2.x - 16);
+                this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+              }
+            }
+
+            if (c1.stamina < 25) c1.morale -= 8;
+            if (c2.stamina < 25) c2.morale -= 8;
+
+            if (c2.morale <= 18 || c2.x >= BOX.x + BOX.w - 85) {
+              this.finishRound("p1", c1.data.hidden.chirpPower > c1.data.hidden.power ? "鳴叫壓制！對手退縮舉白旗！" : "牙口硬壓！對手轉身逃跑拒戰！");
+            } else if (c1.morale <= 18 || c1.x <= BOX.x + 85) {
+              this.finishRound("p2", c2.data.hidden.chirpPower > c2.data.hidden.power ? "鳴叫壓制！對手退縮舉白旗！" : "牙口硬壓！對手轉身逃跑拒戰！");
+            }
+          }
+        }
+      },
+
+      finishRound: function (winner, reason) {
+        this.wins[winner]++;
+        this.roundWinner = winner;
+        var winName = winner === "p1" ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0];
+        this.roundWinReason = "【" + winName + "】拿下第 " + this.round + " 回合！" + reason;
+
+        var winC = winner === "p1" ? this.c1 : this.c2;
+        var loseC = winner === "p1" ? this.c2 : this.c1;
+        winC.mood = "victory";
+        winC.wingBuzz = 1;
+        loseC.mood = "scared";
+        loseC.surrender = true;
+        loseC.facing = winner === "p1" ? 1 : -1;
+
+        SoundFX.playChirp(winC.data.hidden.pitch, 5);
+        this.addMangaSFX("第 " + this.round + " 回勝出！！", winC.x, winC.y - 82, "#2a9d8f", 38);
+        this.setPhase("ROUND_END");
+      },
+
+      render: function () {
+        ctx.save();
+
+        if (this.shakeTimer > 0) {
+          var mag = this.shakeTimer * 18;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        this.drawBackground();
+
+        if (this.phase !== "MENU" && this.phase !== "SELECT") {
+          this.drawTopScoreboard();
+        }
+
+        if (this.phase === "WEIGH_IN") {
+          this.drawWeighInScene();
+        } else if (this.phase !== "MENU" && this.phase !== "SELECT") {
+          this.drawAcrylicArena();
+        }
+
+        if (["WALK", "TEASE", "GATE_PULL", "FIGHT"].indexOf(this.phase) !== -1) {
+          this.drawHandIndicator(input.p1, "#e63946", "P1");
+          if (input.is2P) this.drawHandIndicator(input.p2, "#2a9d8f", "P2");
+        }
+
+        for (var i = 0; i < this.effects.length; i++) {
+          var ef = this.effects[i];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, ef.life * 1.4));
+          ctx.translate(ef.x, ef.y);
+          ctx.rotate(ef.rot);
+          ctx.font = "900 " + ef.size + "px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = "#171717";
+          ctx.strokeText(ef.text, 0, 0);
+          ctx.fillStyle = ef.color;
+          ctx.fillText(ef.text, 0, 0);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      },
+
+      drawBackground: function () {
+        var bgGrad = ctx.createLinearGradient(0, 0, 0, VH);
+        bgGrad.addColorStop(0, "#3b2c20");
+        bgGrad.addColorStop(0.32, "#7c5b3b");
+        bgGrad.addColorStop(1, "#cfa977");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, VW, VH);
+
+        if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
+          ctx.save();
+          ctx.globalAlpha = 0.58;
+          ctx.translate(VW, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(input.video, 0, 0, VW, VH * 0.62);
+          ctx.restore();
+
+          ctx.fillStyle = "rgba(253, 246, 227, 0.12)";
+          ctx.fillRect(0, 0, VW, VH * 0.62);
+        }
+
+        ctx.strokeStyle = "rgba(59, 44, 32, 0.25)";
+        ctx.lineWidth = 2;
+        for (var px = 60; px < VW; px += 92) {
+          ctx.beginPath();
+          ctx.moveTo(px, 190);
+          ctx.lineTo(px + (px - VW * 0.5) * 0.25, VH);
+          ctx.stroke();
+        }
+      },
+
+      drawTopScoreboard: function () {
+        var p1Name = this.picks.p1 ? this.picks.p1.name.split("・")[0] : "P1";
+        var p2Name = this.picks.p2 ? this.picks.p2.name.split("・")[0] : "P2";
+
+        ctx.fillStyle = "#fff9eb";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(24, 16, 290, 52, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e63946";
+        ctx.font = "900 18px 'Noto Sans TC'";
+        ctx.textAlign = "left";
+        ctx.fillText("P1 " + p1Name, 40, 48);
+        for (var i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(262 + i * 24, 42, 8, 0, Math.PI * 2);
+          ctx.fillStyle = i < this.wins.p1 ? "#e63946" : "#e5e7eb";
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#171717";
+        ctx.beginPath(); ctx.roundRect(VW * 0.5 - 95, 16, 190, 52, 12); ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "900 20px 'Noto Sans TC'";
+        ctx.textAlign = "center";
+        ctx.fillText("第 " + this.round + " 回・三戰兩勝", VW * 0.5, 49);
+
+        ctx.fillStyle = "#fff9eb";
+        ctx.strokeStyle = "#171717";
+        ctx.beginPath(); ctx.roundRect(VW - 314, 16, 290, 52, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#2a9d8f";
+        ctx.font = "900 18px 'Noto Sans TC'";
+        ctx.textAlign = "right";
+        ctx.fillText((input.is2P ? "P2 " : "AI ") + p2Name, VW - 40, 48);
+        for (var j = 0; j < 2; j++) {
+          ctx.beginPath();
+          ctx.arc(VW - 286 + j * 24, 42, 8, 0, Math.PI * 2);
+          ctx.fillStyle = j < this.wins.p2 ? "#2a9d8f" : "#e5e7eb";
+          ctx.fill();
+          ctx.stroke();
+        }
+      },
+
+      drawWeighInScene: function () {
+        var self = this;
+        ctx.save();
+        ctx.translate(VW * 0.5, 430);
+
+        ctx.fillStyle = "#5c3a21";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 4;
+        ctx.fillRect(-16, -150, 32, 220);
+        ctx.strokeRect(-16, -150, 32, 220);
+        ctx.fillRect(-90, 62, 180, 24);
+        ctx.strokeRect(-90, 62, 180, 24);
+
+        ctx.save();
+        ctx.translate(0, -140);
+        ctx.rotate(this.weighTilt);
+        ctx.fillStyle = "#f4a261";
+        ctx.fillRect(-280, -10, 560, 20);
+        ctx.strokeRect(-280, -10, 560, 20);
+
+        var drawTray = function (tx, cricketData, facing) {
+          ctx.save();
+          ctx.translate(tx, 10);
+          ctx.rotate(-self.weighTilt);
+          ctx.strokeStyle = "#171717";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(-55, 110);
+          ctx.moveTo(0, 0); ctx.lineTo(55, 110);
+          ctx.stroke();
+          ctx.fillStyle = "#e9d5a1";
+          ctx.beginPath();
+          ctx.ellipse(0, 115, 76, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawComicCricket(ctx, cricketData, { x: 0, y: 84, facing: facing, scale: 1.0, mood: "calm", walkCycle: self.phaseTimer * 3 });
+          ctx.restore();
+        };
+
+        drawTray(-255, this.picks.p1, 1);
+        drawTray(255, this.picks.p2, -1);
+        ctx.restore();
+
+        ctx.fillStyle = "#fff9eb";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.roundRect(-210, -295, 420, 66, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#171717";
+        ctx.font = "900 24px 'Noto Sans TC'";
+        ctx.textAlign = "center";
+        ctx.fillText("⚖️ 賽前盲秤過磅・量級配對通過！", 0, -254);
+
+        ctx.restore();
+      },
+
+      drawAcrylicArena: function () {
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 250, 238, 0.86)";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(BOX.x, BOX.y, BOX.w, BOX.h, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ead7b7";
+        ctx.fillRect(BOX.x + 3, BOX.floorY - 22, BOX.w - 6, BOX.y + BOX.h - (BOX.floorY - 22) - 3);
+        ctx.strokeStyle = "rgba(43, 29, 20, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(BOX.x + 3, BOX.floorY - 22);
+        ctx.lineTo(BOX.x + BOX.w - 3, BOX.floorY - 22);
+        ctx.stroke();
+
+        if (this.c1) {
+          drawComicCricket(ctx, this.c1.data, {
+            x: this.c1.x, y: this.c1.y, facing: this.c1.facing, scale: 1.18,
+            mood: this.c1.mood, walkCycle: this.c1.walkCycle,
+            jawOpen: this.c1.jawOpen, wingBuzz: this.c1.wingBuzz, surrender: this.c1.surrender
+          });
+        }
+        if (this.c2) {
+          drawComicCricket(ctx, this.c2.data, {
+            x: this.c2.x, y: this.c2.y, facing: this.c2.facing, scale: 1.18,
+            mood: this.c2.mood, walkCycle: this.c2.walkCycle,
+            jawOpen: this.c2.jawOpen, wingBuzz: this.c2.wingBuzz, surrender: this.c2.surrender
+          });
+        }
+
+        if (this.phase === "TEASE") {
+          this.grass1.draw(ctx);
+          this.grass2.draw(ctx);
+        }
+
+        if (this.phase !== "FIGHT" && this.phase !== "ROUND_END") {
+          var gy = BOX.y + this.gateY;
+          ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 3.5;
+          ctx.fillRect(BOX.midX - 7, gy, 14, BOX.h);
+          ctx.strokeRect(BOX.midX - 7, gy, 14, BOX.h);
+
+          ctx.fillStyle = this.phase === "GATE_PULL" ? "#e63946" : "#fbbf24";
+          ctx.strokeStyle = "#171717";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(BOX.midX - 42, gy - 26, 84, 28, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = this.phase === "GATE_PULL" ? "#ffffff" : "#171717";
+          ctx.font = "900 13px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.fillText(this.phase === "GATE_PULL" ? "⬆️ 向上抽閘" : "中央隔板", BOX.midX, gy - 8);
+        }
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(BOX.x + 40, BOX.y + 4);
+        ctx.lineTo(BOX.x + 110, BOX.y + 4);
+        ctx.lineTo(BOX.x + 55, BOX.y + BOX.h - 4);
+        ctx.lineTo(BOX.x + 15, BOX.y + BOX.h - 4);
+        ctx.closePath();
+        ctx.fill();
+
+        if (this.phase === "FIGHT") {
+          var pulse = 0.55 + Math.sin(performance.now() * 0.014) * 0.45;
+          ctx.strokeStyle = "rgba(230, 57, 70, " + pulse + ")";
+          ctx.lineWidth = 7;
+          ctx.setLineDash([18, 12]);
+          ctx.strokeRect(BOX.x - 6, BOX.y - 6, BOX.w + 12, BOX.h + 12);
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#e63946";
+          ctx.beginPath(); ctx.roundRect(BOX.midX - 165, BOX.y - 22, 330, 32, 10); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 15px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            this.foulGraceTimer > 0 ? "🙌 請速將雙手移出紅框！" : "🚫 禁手警戒中！越線將拍照判犯規",
+            BOX.midX, BOX.y - 1
+          );
+        }
+
+        if (this.phase === "WALK" || this.phase === "TEASE") {
+          var limit = this.phase === "WALK" ? 5.5 : (this.round === 1 ? 10.5 : 7.5);
+          var rem = Math.max(0, Math.ceil(limit - this.phaseTimer));
+          ctx.fillStyle = "#171717";
+          ctx.beginPath(); ctx.roundRect(BOX.midX - 78, BOX.y + BOX.h + 12, 156, 36, 10); ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 17px 'Noto Sans TC'";
+          ctx.textAlign = "center";
+          ctx.fillText((this.phase === "WALK" ? "溜蟀" : "撩撥") + "倒數 " + rem + "s", BOX.midX, BOX.y + BOX.h + 36);
+        }
+
+        ctx.restore();
+      },
+
+      drawHandIndicator: function (hand, color, label) {
+        if (!hand.visible && input.useWebcam) return;
+        ctx.save();
+        ctx.translate(hand.x, hand.y);
+        ctx.fillStyle = hand.pinching ? color : "rgba(255,255,255,0.85)";
+        ctx.strokeStyle = "#171717";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, hand.pinching ? 15 : 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = hand.pinching ? "#ffffff" : "#171717";
+        ctx.font = "900 11px 'Noto Sans TC'";
+        ctx.textAlign = "center";
+        ctx.fillText(hand.pinching ? "捏" : label, 0, 4);
+        ctx.restore();
+      }
+    };
+
+    /*************************************************************************
+     * 9. DRAFT UI ("相蟲選秀" + MAGNIFYING LOUPE) & VICTORY COMIC POSTER
+     *************************************************************************/
+    function renderDraftUI() {
+      var grid = document.getElementById("cricketGrid");
+      var prevScroll = grid.scrollTop;
+      grid.innerHTML = "";
+
+      var names = getPlayerNames();
+      var badge = document.getElementById("selectTurnBadge");
+      badge.textContent = Game.draftStep === "p1"
+        ? (names.p1 + " 相蟲挑將（共 " + CRICKET_ROSTER.length + " 隻）")
+        : (names.p2 + " 相蟲挑將（共 " + CRICKET_ROSTER.length + " 隻）");
+      badge.style.backgroundColor = Game.draftStep === "p1" ? "#e63946" : "#2a9d8f";
+
+      CRICKET_ROSTER.forEach(function (c) {
+        var isPickedByP1 = Game.picks.p1 && Game.picks.p1.id === c.id;
+        var card = document.createElement("button");
+        card.type = "button";
+        card.disabled = isPickedByP1;
+        card.className = "relative bg-[#fdf6e3] border-[3px] border-[#2b1d14] rounded-xl p-1.5 flex flex-col items-center text-center transition-transform hover:-translate-y-0.5 shadow-[2px_2px_0_#2b1d14] " +
+          (Game.inspectedId === c.id ? "ring-4 ring-[#f4a261] bg-[#fffbeb] " : "") +
+          (isPickedByP1 ? "opacity-45 cursor-not-allowed" : "cursor-pointer");
+
+        var title = document.createElement("div");
+        title.className = "w-full bg-[#efe1c2] border border-[#8c6b43] rounded-md px-1 py-0.5 font-black text-[11px] sm:text-xs text-[#2b1d14] leading-tight truncate";
+        title.textContent = c.name;
+
+        var species = document.createElement("div");
+        species.className = "text-[10px] font-bold text-[#6b4f35] mt-0.5";
+        species.textContent = isPickedByP1 ? "P1 已選定" : c.species;
+
+        var thumb = document.createElement("canvas");
+        thumb.width = 180;
+        thumb.height = 112;
+        thumb.className = "w-full h-20 sm:h-24 block rounded-lg bg-[#f9f1df] border border-[#c7b290] mt-1";
+        var tctx = thumb.getContext("2d");
+        drawComicCricket(tctx, c, {
+          x: 90, y: 70, facing: 1, scale: 0.72, mood: "calm", walkCycle: 0
+        });
+
+        card.appendChild(title);
+        card.appendChild(species);
+        card.appendChild(thumb);
+
+        card.addEventListener("click", function () {
+          SoundFX.init();
+          Game.hoveredId = null;
+          Game.inspectedId = c.id;
+          updateLoupeInspector(c);
+          renderDraftUI();
+        });
+        card.addEventListener("mouseenter", function () {
+          if (!isPickedByP1 && Game.inspectedId !== c.id) {
+            Game.hoveredId = c.id;
+            updateLoupeInspector(c);
+          }
+        });
+        card.addEventListener("mouseleave", function () {
+          if (Game.hoveredId === c.id) {
+            Game.hoveredId = null;
+            var curSelected = CRICKET_ROSTER.find(function (x) { return x.id === Game.inspectedId; }) || CRICKET_ROSTER[0];
+            updateLoupeInspector(curSelected);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+
+      grid.scrollTop = prevScroll;
+      var current = CRICKET_ROSTER.find(function (x) { return x.id === Game.inspectedId; }) || CRICKET_ROSTER[0];
+      updateLoupeInspector(current);
+    }
+
+    function updateLoupeInspector(cricket) {
+      document.getElementById("loupeName").textContent = cricket.name;
+      document.getElementById("loupeSpeciesTag").textContent = cricket.species || "江湖蟋蟀";
+      var archTag = document.getElementById("loupeArchetypeTag");
+      if (archTag) archTag.textContent = ARCHETYPE_LABELS[cricket.visual.archetype] || "江湖好手";
+      document.getElementById("loupeWeightTag").textContent = cricket.weightClass;
+      document.getElementById("loupeVisualClue").textContent = "外觀筆記：" + cricket.visualClue;
+      document.getElementById("loupeRumor").textContent = "江湖傳聞：" + cricket.rumor;
+
+      var confirmBtn = document.getElementById("btnConfirmCricket");
+      var alreadyPicked = Game.picks.p1 && Game.picks.p1.id === cricket.id;
+      confirmBtn.disabled = alreadyPicked;
+      confirmBtn.textContent = Game.draftStep === "p1"
+        ? ("派出【" + cricket.name.split("・")[0] + "】出戰！")
+        : ("P2 派出【" + cricket.name.split("・")[0] + "】迎戰！");
+
+      renderLoupeFrame(cricket);
+    }
+
+    function renderLoupeFrame(cricket) {
+      var lc = document.getElementById("loupeCanvas");
+      if (!lc || !cricket) return;
+      var lctx = lc.getContext("2d");
+      if (lc.width !== 380 || lc.height !== 240) {
+        lc.width = 380;
+        lc.height = 240;
+      }
+      lctx.clearRect(0, 0, lc.width, lc.height);
+
+      lctx.strokeStyle = "rgba(139, 105, 67, 0.16)";
+      lctx.lineWidth = 1;
+      for (var gx = 0; gx < 380; gx += 26) {
+        lctx.beginPath(); lctx.moveTo(gx, 0); lctx.lineTo(gx, 240); lctx.stroke();
+      }
+      for (var gy = 0; gy < 240; gy += 26) {
+        lctx.beginPath(); lctx.moveTo(0, gy); lctx.lineTo(380, gy); lctx.stroke();
+      }
+
+      drawComicCricket(lctx, cricket, {
+        x: 186, y: 142,
+        facing: 1,
+        scale: 1.48,
+        mood: "calm",
+        jawOpen: 0.18 + Math.sin(performance.now() * 0.004) * 0.1,
+        walkCycle: performance.now() * 0.0025
+      });
+    }
+
+    function generateVictoryPoster() {
+      var pc = document.getElementById("posterCanvas");
+      pc.width = 800;
+      pc.height = 460;
+      var pctx = pc.getContext("2d");
+
+      var names = getPlayerNames();
+      var p1Won = Game.wins.p1 >= Game.wins.p2;
+      var winner = p1Won ? Game.picks.p1 : Game.picks.p2;
+      var loser = p1Won ? Game.picks.p2 : Game.picks.p1;
+      var winnerSide = p1Won ? names.p1 : names.p2;
+
+      pctx.fillStyle = "#fdf6e3";
+      pctx.fillRect(0, 0, 800, 460);
+
+      pctx.fillStyle = "#171717";
+      pctx.fillRect(20, 18, 760, 62);
+      pctx.fillStyle = "#fde047";
+      pctx.font = "900 30px 'Noto Sans TC'";
+      pctx.textAlign = "center";
+      pctx.fillText("《開牙！江湖蟀王》今日壓克力擂台號外", 400, 60);
+
+      pctx.fillStyle = "#e63946";
+      pctx.font = "900 26px 'Noto Sans TC'";
+      pctx.fillText("🏆 " + winnerSide + "【" + winner.name + "】奪下蟀王！", 400, 122);
+
+      pctx.fillStyle = "#44403c";
+      pctx.font = "700 16px 'Noto Sans TC'";
+      pctx.fillText("最終比數 " + Game.wins.p1 + " ： " + Game.wins.p2 + " ｜ " + Game.roundWinReason, 400, 152);
+
+      pctx.fillStyle = "#fffbeb";
+      pctx.strokeStyle = "#171717";
+      pctx.lineWidth = 4;
+      pctx.fillRect(30, 175, 430, 255);
+      pctx.strokeRect(30, 175, 430, 255);
+
+      pctx.save();
+      pctx.beginPath(); pctx.rect(32, 177, 426, 251); pctx.clip();
+      pctx.translate(245, 315);
+      pctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+      for (var i = 0; i < 12; i++) {
+        pctx.rotate(Math.PI / 6);
+        pctx.beginPath(); pctx.moveTo(0, 0); pctx.lineTo(280, -25); pctx.lineTo(280, 25); pctx.closePath(); pctx.fill();
+      }
+      pctx.restore();
+
+      drawComicCricket(pctx, winner, {
+        x: 245, y: 315, facing: 1, scale: 1.65, mood: "victory", jawOpen: 0.7, wingBuzz: 1, walkCycle: 0
+      });
+
+      pctx.fillStyle = "#e63946";
+      pctx.font = "900 18px 'Noto Sans TC'";
+      pctx.textAlign = "left";
+      pctx.fillText("★ 今日冠軍英姿", 46, 206);
+
+      pctx.fillStyle = "#f5f5f4";
+      pctx.fillRect(480, 175, 290, 255);
+      pctx.strokeRect(480, 175, 290, 255);
+
+      if (Game.lastSnapshotCanvas) {
+        pctx.drawImage(Game.lastSnapshotCanvas, 492, 212, 266, 150);
+        pctx.strokeRect(492, 212, 266, 150);
+        pctx.fillStyle = "#e63946";
+        pctx.font = "900 17px 'Noto Sans TC'";
+        pctx.textAlign = "center";
+        pctx.fillText("📸 現場犯規抓包留念！", 625, 202);
+        pctx.fillStyle = "#171717";
+        pctx.font = "700 14px 'Noto Sans TC'";
+        pctx.fillText("「叫你開打手放開偏不聽！」", 625, 396);
+      } else {
+        pctx.fillStyle = "#57534e";
+        pctx.font = "900 17px 'Noto Sans TC'";
+        pctx.textAlign = "center";
+        pctx.fillText("敗部特寫：" + loser.name.split("・")[0], 625, 206);
+        drawComicCricket(pctx, loser, {
+          x: 625, y: 325, facing: -1, scale: 1.15, mood: "scared", surrender: true, walkCycle: 0
+        });
+        pctx.fillStyle = "#171717";
+        pctx.font = "700 14px 'Noto Sans TC'";
+        pctx.fillText("「下次溜蟀再穩一點一定贏回來！」", 625, 412);
+      }
+
+      document.getElementById("resultSubtitle").textContent = "總局數 " + Game.wins.p1 + " : " + Game.wins.p2;
+    }
+
+    /*************************************************************************
+     * 10. UI HELPERS & EVENT LISTENERS
+     *************************************************************************/
+    var toastTimer = null;
+    function showToast(msg) {
+      var box = document.getElementById("toastBox");
+      document.getElementById("toastContent").textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.add("hidden"); }, 3400);
+    }
+
+    function setStatusUI(badge, text) {
+      document.getElementById("phaseBadge").textContent = badge;
+      document.getElementById("instructionText").textContent = text;
+    }
+
+    function loadSavedNames() {
+      try {
+        var s1 = localStorage.getItem("cricket_gas_p1");
+        var s2 = localStorage.getItem("cricket_gas_p2");
+        if (s1) document.getElementById("inputP1Name").value = s1;
+        if (s2) document.getElementById("inputP2Name").value = s2;
+      } catch (e) {}
+    }
+
+    document.getElementById("inputP1Name").addEventListener("input", function (e) {
+      try { localStorage.setItem("cricket_gas_p1", e.target.value); } catch (err) {}
+    });
+    document.getElementById("inputP2Name").addEventListener("input", function (e) {
+      try { localStorage.setItem("cricket_gas_p2", e.target.value); } catch (err) {}
+    });
+
+    function openLeaderboardModal() {
+      document.getElementById("overlayLeaderboard").classList.remove("hidden");
+      GasBridge.fetchLeaderboard();
+    }
+
+    document.getElementById("btnShowLeaderboard").addEventListener("click", openLeaderboardModal);
+    document.getElementById("btnOpenBoardFromResult").addEventListener("click", openLeaderboardModal);
+    document.getElementById("btnRefreshBoard").addEventListener("click", function () {
+      GasBridge.fetchLeaderboard();
+    });
+    document.getElementById("btnDownloadStandalone").addEventListener("click", function () {
+      downloadStandaloneHtml(true);
+    });
+    document.getElementById("btnCamHelpDownload").addEventListener("click", function () {
+      downloadStandaloneHtml(false);
+    });
+    document.getElementById("btnCopyStandaloneHtml").addEventListener("click", copyStandaloneHtml);
+    document.getElementById("btnCloseCamHelp").addEventListener("click", function () {
+      document.getElementById("overlayCamHelp").classList.add("hidden");
+    });
+    document.getElementById("btnCamHelpRetry").addEventListener("click", async function () {
+      document.getElementById("overlayCamHelp").classList.add("hidden");
+      var ok = await input.enableWebcam(true, true);
+      if (ok && Game.phase === "MENU") {
+        Game.setPhase("SELECT");
+      }
+    });
+
+    document.getElementById("btnToggleCam").addEventListener("click", async function () {
+      if (!input.useWebcam && isBlockedGasIframe()) {
+        openExternalOrGuide();
+        return;
+      }
+      if (input.useWebcam) {
+        input.disableWebcam();
+        showToast("🖱️ 已切換為滑鼠／觸控體感模式");
+      } else {
+        // 先於同步點擊手勢內請求鏡頭，避免 await SoundFX 造成部分瀏覽器拒絕授權
+        var ok = await input.enableWebcam(true, false);
+        SoundFX.init();
+        if (ok && Game.phase === "MENU") Game.setPhase("SELECT");
+      }
+    });
+
+    document.getElementById("btnTogglePlayers").addEventListener("click", function () {
+      input.is2P = !input.is2P;
+      document.getElementById("btnTogglePlayers").textContent = input.is2P ? "模式：2P 雙人同框" : "模式：1P vs AI";
+
+      var p2Box = document.getElementById("p2NameBox");
+      var p2Input = document.getElementById("inputP2Name");
+      if (input.is2P) {
+        p2Box.classList.remove("opacity-60");
+        p2Input.disabled = false;
+        p2Input.placeholder = "輸入 P2 江湖名號";
+      } else {
+        p2Box.classList.add("opacity-60");
+        p2Input.disabled = true;
+        p2Input.placeholder = "AI 電腦（切2P可填）";
+      }
+
+      showToast(input.is2P ? "👥 已切換 2P 模式：畫面左半為 P1、右半為 P2" : "🤖 已切換 1P vs AI 單人模式");
+      if (Game.phase === "SELECT") {
+        Game.draftStep = "p1";
+        Game.picks = { p1: null, p2: null };
+        renderDraftUI();
+      }
+    });
+
+    document.getElementById("btnToggleSound").addEventListener("click", async function () {
+      await SoundFX.init();
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById("btnToggleSound").textContent = SoundFX.enabled ? "🔊 音效開" : "🔇 音效關";
+    });
+
+    document.getElementById("btnShowGuide").addEventListener("click", function () {
+      document.getElementById("overlayGuide").classList.remove("hidden");
+    });
+
+    document.getElementById("btnCloseGuide").addEventListener("click", function () {
+      document.getElementById("overlayGuide").classList.add("hidden");
+    });
+
+    document.getElementById("btnStartWebcam").addEventListener("click", async function () {
+      if (isBlockedGasIframe()) {
+        openExternalOrGuide();
+        return;
+      }
+      // 先請求鏡頭權限以保留瀏覽器使用者點擊手勢上下文
+      var ok = await input.enableWebcam(true, false);
+      SoundFX.init();
+      if (ok) {
+        Game.setPhase("SELECT");
+      }
+    });
+
+    document.getElementById("btnStartMouse").addEventListener("click", async function () {
+      await SoundFX.init();
+      input.disableWebcam();
+      Game.setPhase("SELECT");
+    });
+
+    document.getElementById("btnConfirmCricket").addEventListener("click", function () {
+      SoundFX.init();
+      SoundFX.playJawSnap();
+      var chosen = CRICKET_ROSTER.find(function (c) { return c.id === Game.inspectedId; });
+      if (!chosen) return;
+
+      if (Game.draftStep === "p1") {
+        Game.picks.p1 = chosen;
+        if (input.is2P) {
+          Game.draftStep = "p2";
+          var nextAvail = CRICKET_ROSTER.find(function (c) { return c.id !== chosen.id; });
+          Game.inspectedId = nextAvail.id;
+          renderDraftUI();
+          showToast("P1 選蟲完成！換 P2 挑選對手蟋蟀");
+        } else {
+          var malePool = CRICKET_ROSTER.filter(function (c) { return c.id !== chosen.id && !c.isFemale; });
+          Game.picks.p2 = malePool[Math.floor(Math.random() * malePool.length)];
+          Game.setPhase("WEIGH_IN");
+        }
+      } else {
+        Game.picks.p2 = chosen;
+        Game.setPhase("WEIGH_IN");
+      }
+    });
+
+    document.getElementById("btnPhaseAction").addEventListener("click", function () {
+      SoundFX.init();
+      if (Game.phase === "WALK") {
+        Game.setPhase("TEASE");
+      } else if (Game.phase === "TEASE") {
+        Game.setPhase("GATE_PULL");
+      } else if (Game.phase === "GATE_PULL") {
+        SoundFX.playGatePull(true);
+        Game.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 40);
+        Game.setPhase("FIGHT");
+      }
+    });
+
+    document.getElementById("btnRestart").addEventListener("click", function () {
+      Game.setPhase("MENU");
+    });
+
+    document.getElementById("btnRematch").addEventListener("click", function () {
+      Game.setPhase("SELECT");
+    });
+
+    document.getElementById("btnDownloadPoster").addEventListener("click", function () {
+      var pc = document.getElementById("posterCanvas");
+      var link = document.createElement("a");
+      link.download = "江湖蟀王戰報_" + Date.now() + ".png";
+      link.href = pc.toDataURL("image/png");
+      link.click();
+      showToast("📸 戰報海報已下載！");
+    });
+
+    /*************************************************************************
+     * 11. MAIN ANIMATION LOOP
+     *************************************************************************/
+    var lastTime = 0;
+    function gameLoop(timestamp) {
+      var dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+      lastTime = timestamp;
+
+      Game.update(dt);
+      Game.render();
+
+      if (Game.phase === "MENU") {
+        renderMenuShowcase();
+      } else if (Game.phase === "SELECT") {
+        var cur = CRICKET_ROSTER.find(function (x) { return x.id === (Game.hoveredId || Game.inspectedId); });
+        if (cur) renderLoupeFrame(cur);
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function bootGame() {
+      if (window.__cricketGasBooted) return;
+      window.__cricketGasBooted = true;
+      loadSavedNames();
+      GasBridge.setupMessageBridge();
+      GasBridge.initStatus();
+      prefetchPopupHtml();
+
+      var directLink = document.getElementById("linkDirectDownload");
+      var apiHint = document.getElementById("boundApiHint");
+      if (GAS_WEBAPP_URL) {
+        if (directLink) {
+          var sep = GAS_WEBAPP_URL.indexOf("?") === -1 ? "?" : "&";
+          directLink.href = GAS_WEBAPP_URL + sep + "action=download";
+          directLink.classList.remove("hidden");
+        }
+        if (apiHint) {
+          apiHint.textContent = "✅ 已自動綁定試算表 API：" + GAS_WEBAPP_URL;
+        }
+      } else if (apiHint) {
+        apiHint.textContent = "ℹ️ 請先透過「部署 → 網頁應用程式」開啟 /exec 網址，即可自動寫入 API 連線網址。";
+      }
+
+      if (isBlockedGasIframe()) {
+        var btnCamStart = document.getElementById("btnStartWebcam");
+        var camLabel = document.getElementById("camBtnLabel");
+        if (GAS_EXTERNAL_URL) {
+          if (btnCamStart) btnCamStart.textContent = "📷 前往外部 HTTPS 開啟視訊體感";
+          if (camLabel) camLabel.textContent = "開啟視訊體感 (外部HTTPS)";
+        } else {
+          if (btnCamStart) btnCamStart.textContent = "📷 開啟視訊體感（查看 30 秒解鎖步驟）";
+          if (camLabel) camLabel.textContent = "視訊體感設定";
+        }
+      } else if (GAS_POPUP_MODE) {
+        var note = document.getElementById("menuGasCamNote");
+        if (note) note.textContent = "✅ 目前為獨立 HTTPS 體感前端！直接按上方「開啟視訊鏡頭開戰」即可授權攝影機，戰績會即時同步 Google 試算表。";
+      }
+
+      Game.setPhase("MENU");
+      renderMenuShowcase();
+      lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootGame);
+    } else {
+      bootGame();
+    }
+  </script>
+</body>
+</html>
