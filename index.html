@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>開牙！江湖蟀王</title>
+  <title>開牙！江湖蟀王 </title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 
-  <!-- Tone.js for procedural sound synthesis (chirps, grass ASMR, whistle, clash) -->
+  <!-- Tone.js for procedural sound synthesis (chirps, grass ASMR, gong, thunder, cheer, clash) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
   <!-- MediaPipe Hands for optional real-time webcam hand tracking -->
@@ -109,6 +109,21 @@
       transform: none;
     }
 
+    /* Snack Selection Chips */
+    .snack-chip {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      font-weight: 900;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .snack-chip.active {
+      background-color: #fde047;
+      box-shadow: 0 2px 0 var(--ink);
+      transform: translateY(-1px);
+    }
+
     /* Halftone Pattern Overlay */
     .halftone-bg {
       background-image: radial-gradient(rgba(0,0,0,0.12) 1px, transparent 1px);
@@ -160,10 +175,18 @@
       animation: stampSlam 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
     }
 
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .animate-cheer {
+      animation: gentleBounce 1.1s ease-in-out infinite;
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Extra compact tuning on short landscape screens (e.g., iPad Safari with toolbars or phone landscape) */
+    /* Extra compact tuning on short landscape screens */
     @media (max-height: 700px) and (orientation: landscape) {
       .compact-hide { display: none !important; }
     }
@@ -183,32 +206,39 @@
             開牙！江湖蟀王
           </h1>
           <span class="text-[10px] font-black bg-[#fbbf24] border-2 border-[#171717] px-1.5 py-0.5 rounded-full">
-            iPad橫放免捲動版
+            歡樂加料版
+          </span>
+          <span id="headerStreakBadge" class="hidden text-[10px] font-black bg-[#fecaca] border-2 border-[#171717] text-[#991b1b] px-1.5 py-0.5 rounded-full">
+            🔥 連勝 0
           </span>
         </div>
         <p class="compact-hide text-[10px] font-bold text-stone-600 mt-0.5 whitespace-nowrap">
-          無戰力相蟲 × 滑鼠／多點觸控 × 視訊體感可選
+          4大場地天氣 × 神秘點心 × 必殺特寫 × 彈幕應援
         </p>
       </div>
     </div>
 
     <!-- Single-row Quick Controls -->
     <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnTheme" class="comic-btn bg-[#fef3c7] text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap" title="切換對戰場地與天氣">
+        🎲 場地：隨機
+      </button>
+
       <button id="btnToggleCam" class="comic-btn bg-[#2a9d8f] text-white text-[11px] sm:text-xs px-2.5 py-1.5 flex items-center gap-1 whitespace-nowrap">
         <span id="camStatusDot" class="w-2 h-2 rounded-full bg-amber-300 border border-black shrink-0"></span>
         <span id="camBtnLabel">視訊體感</span>
       </button>
 
       <button id="btnSensitivity" class="comic-btn bg-[#dbeafe] text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap" title="調整滑鼠與體感防抖手感">
-        🎛️ 手感：穩重
+        🎛️ 穩重
       </button>
 
       <button id="btnTogglePlayers" class="comic-btn bg-[#fbbf24] text-[#171717] text-[11px] sm:text-xs px-2.5 py-1.5 whitespace-nowrap">
-        模式：1P vs AI
+        1P vs AI
       </button>
 
       <button id="btnToggleSound" class="comic-btn bg-white text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap" title="開關音效">
-        🔊 音效
+        🔊
       </button>
 
       <button id="btnShowGuide" class="comic-btn bg-[#e9d5ff] text-[#171717] text-[11px] sm:text-xs px-2 py-1.5 whitespace-nowrap">
@@ -238,7 +268,7 @@
         <div class="w-full max-w-2xl max-h-full bg-[#fff9eb] comic-box p-3 sm:p-5 text-center animate-pop halftone-bg flex flex-col justify-center gap-2 sm:gap-2.5">
           <div class="flex flex-col items-center">
             <span class="inline-block bg-[#e63946] text-white font-black text-[11px] px-2.5 py-0.5 rounded-full border-2 border-[#171717] mb-1 -rotate-1">
-              彰化縣平和國小游於藝鳴蟲展-選手村
+              🎉 彰化縣平和國小廣達游於藝鳴蟲展選手村
             </span>
             <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-[#171717] leading-tight">
               開牙！江湖蟀王
@@ -249,26 +279,26 @@
           <div class="w-full bg-[#f7ecda] border-2 border-[#2b1d14] rounded-xl p-1 sm:p-1.5">
             <canvas id="menuShowcaseCanvas" class="w-full h-16 sm:h-20 block object-contain"></canvas>
             <div class="text-[10px] sm:text-xs font-black text-[#7c2d12] truncate">
-              🏆 鋼甲將軍・金鈴歌王・綠林刺客・花斑虎・赤小將・雷神電角… 20 隻全收錄
+              🏆 鋼甲將軍・金鈴歌王・綠林刺客・花斑虎・赤小將… 20 隻全收錄（含神秘雌蟲彩蛋）
             </div>
           </div>
 
-          <!-- 3 Compact Gesture / Touch Cards -->
+          <!-- 3 Compact Fun Feature Cards -->
           <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-left">
             <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
-              <div class="text-base sm:text-xl leading-none mb-0.5">🌿</div>
-              <div class="font-black text-[11px] sm:text-xs">滑／點輕刷開牙</div>
-              <div class="text-[10px] text-stone-600 font-bold leading-snug">移入發光綠圈慢慢左右刷觸鬚</div>
+              <div class="text-base sm:text-xl leading-none mb-0.5">🏮</div>
+              <div class="font-black text-[11px] sm:text-xs">場地天氣＆神秘點心</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">夜市・雷雨・花壇草埔・老冰店，還能偷塞地瓜葉或朝天椒</div>
             </div>
             <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
-              <div class="text-base sm:text-xl leading-none mb-0.5">⬆️</div>
-              <div class="font-black text-[11px] sm:text-xs">抬手／上拖抽閘</div>
-              <div class="text-[10px] text-stone-600 font-bold leading-snug">中央發光區往上拉一小段即開閘</div>
+              <div class="text-base sm:text-xl leading-none mb-0.5">⚡</div>
+              <div class="font-black text-[11px] sm:text-xs">必殺特寫＆突發鬧場</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">爆氣漫畫特寫、蒼蠅亂入、阿公閃光燈偷拍、陣頭鑼聲</div>
             </div>
             <div class="bg-white border-2 border-[#171717] rounded-xl p-1.5 sm:p-2">
-              <div class="text-base sm:text-xl leading-none mb-0.5">👥</div>
-              <div class="font-black text-[11px] sm:text-xs">iPad 雙人同屏</div>
-              <div class="text-[10px] text-stone-600 font-bold leading-snug">切 2P 可左右半邊同時多點觸控</div>
+              <div class="text-base sm:text-xl leading-none mb-0.5">👏</div>
+              <div class="font-black text-[11px] sm:text-xs">場邊應援彈幕＆籤詩</div>
+              <div class="text-[10px] text-stone-600 font-bold leading-snug">交戰時可按盒外按鈕喊加油敲鑼，賽後解鎖稱號與玄學籤</div>
             </div>
           </div>
 
@@ -283,58 +313,74 @@
           </div>
 
           <p class="text-[10px] font-bold text-stone-500 leading-none">
-            🔒 彰化縣平和國小許家芬老師、彰安國中侯松男老師共同設計。
+            🔒 彰化縣平和國小許家芬老師、彰安國中侯松男老師共同設計!
           </p>
         </div>
       </section>
 
-      <!-- ========== OVERLAY 2: CRICKET DRAFT ("相蟲選秀" - INTERNAL GRID SCROLL ONLY) ========== -->
+      <!-- ========== OVERLAY 2: CRICKET DRAFT + BLIND PICK + SECRET SNACK ========== -->
       <section id="overlaySelect" class="hidden absolute inset-0 z-20 flex flex-col p-2 sm:p-3 bg-[#fff9eb]/96 overflow-hidden">
         <div class="shrink-0 flex items-center justify-between gap-2 mb-1.5">
           <div class="flex items-center gap-1.5 min-w-0">
             <span id="selectTurnBadge" class="shrink-0 bg-[#e63946] text-white font-black text-[11px] px-2 py-0.5 rounded-full border-2 border-[#171717]">
               P1 相蟲挑將
             </span>
-            <h2 class="text-sm sm:text-lg font-black text-[#171717] truncate">
+            <h2 class="text-sm sm:text-base font-black text-[#171717] truncate">
               看相挑蟋蟀（無戰力・純靠眼力）
             </h2>
           </div>
-          <div class="shrink-0 text-[10px] sm:text-[11px] font-bold text-stone-700 bg-amber-100 border-2 border-[#171717] rounded-lg px-2 py-0.5 whitespace-nowrap">
-            🔍 小心混入雌蟲（尾端有長針）
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnRandomPick" class="comic-btn bg-[#fde047] text-[#171717] text-[10px] sm:text-xs px-2 py-0.5 whitespace-nowrap" title="隨機盲抽一隻上場！">
+              🎲 手氣盲抽
+            </button>
+            <div class="hidden sm:block text-[10px] font-bold text-stone-700 bg-amber-100 border-2 border-[#171717] rounded-lg px-2 py-0.5 whitespace-nowrap">
+              🔍 小心雌蟲長針尾巴
+            </div>
           </div>
         </div>
 
-        <!-- Split Layout: Left internal-scrolling 20-card grid | Right fixed full-fit loupe -->
+        <!-- Split Layout: Left internal-scrolling 20-card grid | Right loupe + snack selector -->
         <div class="flex-1 min-h-0 grid grid-cols-12 gap-2 overflow-hidden">
           <!-- Left: 20 Illustrated Comic Cards (only this box scrolls!) -->
           <div id="cricketGrid" class="col-span-7 h-full min-h-0 inner-scroll grid grid-cols-2 sm:grid-cols-3 gap-1.5 content-start pr-1">
             <!-- Dynamically populated by JS -->
           </div>
 
-          <!-- Right: Live Animated Magnifying Loupe (always 100% visible without scroll) -->
-          <div class="col-span-5 h-full min-h-0 bg-[#fdf8ea] comic-box-sm p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 overflow-hidden">
+          <!-- Right: Live Animated Magnifying Loupe + Pre-Match Secret Snack -->
+          <div class="col-span-5 h-full min-h-0 bg-[#fdf8ea] comic-box-sm p-2 flex flex-col justify-between gap-1 overflow-hidden">
             <div class="shrink-0 flex items-center justify-between gap-1">
-              <span class="text-[10px] sm:text-[11px] font-black bg-[#2b1d14] text-[#fef3c7] px-1.5 py-0.5 rounded-md whitespace-nowrap">🔍 動態放大鏡</span>
-              <span id="loupeWeightTag" class="text-[10px] sm:text-[11px] font-black text-[#2a9d8f] truncate">鐵甲中量組</span>
+              <span class="text-[10px] font-black bg-[#2b1d14] text-[#fef3c7] px-1.5 py-0.5 rounded-md whitespace-nowrap">🔍 動態放大鏡</span>
+              <span id="loupeWeightTag" class="text-[10px] font-black text-[#2a9d8f] truncate">鐵甲中量組</span>
             </div>
 
             <!-- Flexible Animated Magnified Canvas Preview -->
-            <div class="flex-1 min-h-[100px] w-full rounded-xl border-2 border-[#2b1d14] bg-[#f6ebd4] relative overflow-hidden flex items-center justify-center">
+            <div class="flex-1 min-h-[76px] w-full rounded-xl border-2 border-[#2b1d14] bg-[#f6ebd4] relative overflow-hidden flex items-center justify-center">
               <canvas id="loupeCanvas" class="w-full h-full block object-contain"></canvas>
-              <div id="loupeSpeciesTag" class="absolute top-1 left-1 text-[9px] sm:text-[10px] font-black bg-[#fff9eb]/95 border border-[#2b1d14] text-[#5c3a21] px-1.5 py-0.5 rounded">油葫蘆／黑蟋蟀</div>
-              <div id="loupeArchetypeTag" class="absolute top-1 right-1 text-[9px] sm:text-[10px] font-black bg-[#e63946] text-white border border-[#2b1d14] px-1.5 py-0.5 rounded">重裝格鬥型</div>
+              <div id="loupeSpeciesTag" class="absolute top-1 left-1 text-[9px] font-black bg-[#fff9eb]/95 border border-[#2b1d14] text-[#5c3a21] px-1.5 py-0.5 rounded">油葫蘆／黑蟋蟀</div>
+              <div id="loupeArchetypeTag" class="absolute top-1 right-1 text-[9px] font-black bg-[#e63946] text-white border border-[#2b1d14] px-1.5 py-0.5 rounded">重裝格鬥型</div>
               <div class="absolute bottom-0.5 right-1.5 text-[9px] font-black text-stone-500">無星等戰力</div>
             </div>
 
-            <div class="shrink-0 space-y-1">
-              <h3 id="loupeName" class="text-sm sm:text-base font-black text-[#171717] leading-tight truncate">請選擇一隻蟋蟀</h3>
-              <p id="loupeVisualClue" class="text-[10px] sm:text-[11px] font-bold text-[#e63946] leading-snug line-clamp-2">外觀筆記：—</p>
-              <p id="loupeRumor" class="text-[10px] sm:text-[11px] font-bold text-stone-700 bg-[#fff9eb] border border-dashed border-stone-400 rounded-lg px-2 py-1 leading-snug line-clamp-2">
-                江湖傳聞：點選左側小盒，仔細端詳牙口、雙翅與尾端細節！
+            <div class="shrink-0 space-y-0.5">
+              <h3 id="loupeName" class="text-xs sm:text-sm font-black text-[#171717] leading-tight truncate">請選擇一隻蟋蟀</h3>
+              <p id="loupeVisualClue" class="text-[10px] font-bold text-[#e63946] leading-snug line-clamp-1">外觀：—</p>
+              <p id="loupeRumor" class="compact-hide text-[10px] font-bold text-stone-700 bg-[#fff9eb] border border-dashed border-stone-400 rounded-lg px-1.5 py-1 leading-snug line-clamp-2">
+                傳聞：點選左側小盒仔細相蟲！
               </p>
             </div>
 
-            <button id="btnConfirmCricket" disabled class="shrink-0 comic-btn bg-[#e63946] text-white w-full py-2 text-xs sm:text-sm whitespace-nowrap">
+            <!-- Secret Pre-Match Snack Selector (Zero Numbers - Pure Taiwanese Flavor!) -->
+            <div class="shrink-0 bg-[#fff7ed] border-2 border-[#171717] rounded-xl p-1.5">
+              <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-black text-[#9a3412] mb-1">
+                <span>🍱 賽前秘密點心（玄學加成）</span>
+                <span id="snackDescLabel" class="text-stone-600 truncate ml-1">原味清水</span>
+              </div>
+              <div id="snackBar" class="grid grid-cols-5 gap-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <button id="btnConfirmCricket" disabled class="shrink-0 comic-btn bg-[#e63946] text-white w-full py-1.5 sm:py-2 text-xs sm:text-sm whitespace-nowrap">
               就決定派這隻上場！
             </button>
           </div>
@@ -361,15 +407,14 @@
         </div>
       </section>
 
-      <!-- ========== OVERLAY 4: VICTORY COMIC NEWSPAPER POSTER (NO-SCROLL FIT + iPad LONG-PRESS SAVE) ========== -->
+      <!-- ========== OVERLAY 4: VICTORY COMIC NEWSPAPER POSTER ========== -->
       <section id="overlayResult" class="hidden absolute inset-0 z-30 flex items-center justify-center p-2 sm:p-3 bg-black/75 overflow-hidden">
-        <div class="bg-[#fff9eb] comic-box p-2.5 sm:p-3.5 max-w-2xl w-full h-full max-h-[490px] animate-pop flex flex-col justify-between gap-2 overflow-hidden">
+        <div class="bg-[#fff9eb] comic-box p-2.5 sm:p-3.5 max-w-2xl w-full h-full max-h-[500px] animate-pop flex flex-col justify-between gap-2 overflow-hidden">
           <div class="shrink-0 w-full flex items-center justify-between border-b-2 border-[#171717] pb-1">
-            <span class="font-black text-xs bg-[#171717] text-white px-2 py-0.5 rounded">江湖特報・壓克力擂台號外</span>
+            <span class="font-black text-xs bg-[#171717] text-white px-2 py-0.5 rounded">江湖特報・歡樂加料版號外</span>
             <span id="resultSubtitle" class="font-black text-xs text-[#e63946]">三戰兩勝結算</span>
           </div>
 
-          <!-- Poster image (auto-fits container & supports native iPad long-press save to Photos!) -->
           <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden bg-white rounded-xl border-[3px] border-[#171717] p-1">
             <canvas id="posterCanvas" class="hidden"></canvas>
             <img id="posterImg" alt="今日江湖戰報海報" class="max-h-full max-w-full w-auto h-auto object-contain rounded-lg select-auto" style="-webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto;" />
@@ -380,7 +425,7 @@
               📸 下載戰報海報
             </button>
             <button id="btnRematch" class="comic-btn bg-[#e63946] text-white px-4 py-2 text-xs sm:text-sm flex-1 whitespace-nowrap">
-              🔥 重新選蟲再戰
+              🔥 再戰一局（換場地！）
             </button>
           </div>
           <p class="shrink-0 text-[10px] font-bold text-stone-500 text-center leading-none">
@@ -389,31 +434,34 @@
         </div>
       </section>
 
-      <!-- ========== OVERLAY 5: GUIDE / RULES MODAL (INTERNAL SCROLL) ========== -->
+      <!-- ========== OVERLAY 5: GUIDE / RULES MODAL ========== -->
       <section id="overlayGuide" class="hidden absolute inset-0 z-40 flex items-center justify-center p-2.5 bg-black/70">
         <div class="bg-[#fff9eb] comic-box p-3 sm:p-4 max-w-lg w-full max-h-[94%] flex flex-col animate-pop">
           <div class="shrink-0 flex items-center justify-between border-b-2 border-[#171717] pb-1.5 mb-2">
-            <h3 class="text-base sm:text-lg font-black">📜 規則、滑鼠與 iPad 觸控指南</h3>
+            <h3 class="text-base sm:text-lg font-black">📜 歡樂加料版：規則與新花樣</h3>
             <button id="btnCloseGuide" class="comic-btn bg-[#e63946] text-white px-2.5 py-0.5 text-xs">✕</button>
           </div>
           <div class="flex-1 min-h-0 inner-scroll space-y-2 text-xs font-bold text-stone-800 leading-relaxed pr-1">
             <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-              <div class="text-[#e63946] font-black mb-0.5">1. 相蟲無戰力＆限雄蟲參賽</div>
-              不顯示血條或戰力數值！觀察<strong>大顎寬度</strong>、<strong>雙翅光澤</strong>與<strong>尾端細節</strong>。小心混入的<strong>雌蟲</strong>（尾端有細長產卵管），派牠上場會現場談戀愛流局！
+              <div class="text-[#e63946] font-black mb-0.5">1. 四大台灣特色擂台＆天氣</div>
+              點擊頂部「場地」按鈕可切換：<strong>廟口夜市</strong>（暖黃燈籠與陣頭鑼聲）、<strong>午後雷陣雨</strong>（閃電雷鳴增添緊張感）、<strong>花壇草埔</strong>（夕陽螢火蟲與蒲公英）、<strong>寒流老冰店</strong>（冰晶爽脆快打）。預設每局隨機輪替！
             </div>
             <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-              <div class="text-[#2a9d8f] font-black mb-0.5">2. 滑鼠／iPad 怎麼逗弄「開牙」？</div>
-              • <strong>滑鼠</strong>：移動游標到蟋蟀頭前的<strong>發光綠圈</strong>，看著力道條保持綠色區間<strong>慢慢左右輕刷</strong>（按住左鍵可開啟精細減速微調）。<br>
-              • <strong>iPad 觸控</strong>：單指按住並輕輕左右滑動（草尖會自動浮於指尖稍上方，不遮住蟲臉！），雙人 2P 可左右同時操作。
+              <div class="text-[#d97706] font-black mb-0.5">2. 賽前神秘點心玄學</div>
+              選好蟋蟀後可偷塞一樣點心：<strong>🍃阿嬤地瓜葉</strong>（抗打耐操）、<strong>🌶️朝天椒乾</strong>（開牙超快、火氣猛但偶爾會打嗝！）、<strong>🍯龍眼花蜜</strong>（歌喉響亮氣勢高）、<strong>🍵老人茶湯</strong>（穩如泰山不易受驚）。
             </div>
             <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-              <div class="text-[#d97706] font-black mb-0.5">3. 順手「抽開中央隔板」</div>
-              • <strong>滑鼠／iPad</strong>：按住中央發光隔板區<strong>往上拉一小段</strong>（過半自動滑開！），也可按右側「一鍵快速抽閘」或空白鍵。<br>
-              • <strong>視訊體感</strong>：手掌移進中央發光框，亮起「已抓穩」後往上舉起即開閘。
+              <div class="text-[#2a9d8f] font-black mb-0.5">3. 熱血必殺特寫＆突發鬧場</div>
+              交戰中蟋蟀會使出專屬流派的<strong>漫畫必殺技切入特寫</strong>！還會有<strong>蒼蠅飛進盒鬧場、阿公偷開閃光燈、陣頭鑼鼓逆轉助威</strong>等隨機笑料事件。
             </div>
             <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
-              <div class="text-purple-700 font-black mb-0.5">4. 交戰禁手紅線抓包</div>
-              開打後亮起<strong>紅色警戒框</strong>，倒數寬限結束後禁止再點擊／觸碰紅框內部，越界干擾將拍照記犯規（兩次直接判負）！
+              <div class="text-purple-700 font-black mb-0.5">4. 盒外「👏喊加油」與「🥁敲鑼」</div>
+              交戰期間紅框內一樣<strong>禁止觸碰（抓包拍貼記犯規）</strong>，但可以猛按底欄盒外的<strong>「喊加油」「敲鑼」</strong>按鈕，發射阿嬤與鄉親彈幕應援、替愛蟲補一點士氣！
+            </div>
+            <div class="bg-white border-2 border-[#171717] rounded-xl p-2">
+              <div class="text-stone-700 font-black mb-0.5">5. 逗弄開牙與抽閘小技巧</div>
+              • 移到綠圈內保持綠色力道<strong>慢慢左右輕刷</strong>（按住滑鼠左鍵減速更穩）。<br>
+              • 中央發光框<strong>往上拉一小段</strong>或按空白鍵／右側按鈕快速抽閘！
             </div>
           </div>
         </div>
@@ -421,18 +469,25 @@
     </main>
   </div>
 
-  <!-- ================= COMPACT SINGLE-ROW BOTTOM STATUS BAR ================= -->
+  <!-- ================= COMPACT SINGLE-ROW BOTTOM STATUS & CHEER BAR ================= -->
   <footer class="shrink-0 w-full max-w-[1280px] flex items-center justify-between gap-2 bg-[#fff9eb] comic-box-sm px-2.5 sm:px-3.5 py-1.5">
     <div class="flex items-center gap-2 min-w-0 flex-1">
       <span id="phaseBadge" class="shrink-0 bg-[#171717] text-[#fbbf24] font-black text-[11px] sm:text-xs px-2 py-0.5 rounded-lg whitespace-nowrap">
         待命中
       </span>
       <p id="instructionText" class="text-[11px] sm:text-sm font-black text-[#171717] leading-tight truncate">
-        請選擇「滑鼠／iPad 觸控」或「視訊體感」開始遊戲！
+        請選擇「滑鼠／iPad 觸控」或「視訊體感」開始歡樂加料版！
       </p>
     </div>
 
+    <!-- Safe Outside-Arena Interactive Cheer Controls + Action Button -->
     <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnCheer" class="hidden comic-btn bg-[#fde047] text-[#171717] text-[11px] sm:text-xs px-2.5 py-1.5 whitespace-nowrap" title="場邊喊加油・發射鄉親彈幕（盒外操作不會犯規！）">
+        👏 加油
+      </button>
+      <button id="btnGong" class="hidden comic-btn bg-[#fb923c] text-white text-[11px] sm:text-xs px-2.5 py-1.5 whitespace-nowrap" title="敲鑼助威！噴撒彩帶與震耳鑼聲">
+        🥁 敲鑼
+      </button>
       <button id="btnPhaseAction" class="hidden comic-btn bg-[#2a9d8f] text-white text-[11px] sm:text-xs px-3 py-1.5 whitespace-nowrap">
         下一步
       </button>
@@ -442,10 +497,10 @@
     </div>
   </footer>
 
-  <!-- ================= GAME ENGINE, MULTI-TOUCH & WEBCAM LOGIC ================= -->
+  <!-- ================= GAME ENGINE, FUN FEATURES, MULTI-TOUCH & WEBCAM ================= -->
   <script>
     /*************************************************************************
-     * 0. CROSS-BROWSER POLYFILL FOR CanvasRenderingContext2D.roundRect
+     * 0. POLYFILL & SAFE LOCAL STORAGE FOR WIN STREAK
      *************************************************************************/
     if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -461,8 +516,48 @@
       };
     }
 
+    const SaveStats = {
+      data: { streak: 0, bestStreak: 0, totalWins: 0, totalMatches: 0 },
+      load() {
+        try {
+          const raw = localStorage.getItem("cricket_fun_deluxe_stats_v1");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              this.data = Object.assign(this.data, parsed);
+            }
+          }
+        } catch (e) {}
+        this.renderBadge();
+      },
+      recordMatch(p1Won) {
+        this.data.totalMatches++;
+        if (p1Won) {
+          this.data.totalWins++;
+          this.data.streak++;
+          if (this.data.streak > this.data.bestStreak) this.data.bestStreak = this.data.streak;
+        } else {
+          this.data.streak = 0;
+        }
+        try {
+          localStorage.setItem("cricket_fun_deluxe_stats_v1", JSON.stringify(this.data));
+        } catch (e) {}
+        this.renderBadge();
+      },
+      renderBadge() {
+        const el = document.getElementById("headerStreakBadge");
+        if (!el) return;
+        if (this.data.streak > 0) {
+          el.classList.remove("hidden");
+          el.textContent = `🔥 連勝 ${this.data.streak}`;
+        } else {
+          el.classList.add("hidden");
+        }
+      }
+    };
+
     /*************************************************************************
-     * 1. PROCEDURAL SOUND ENGINE (TONE.JS WITH SAFE FALLBACK & THROTTLING)
+     * 1. PROCEDURAL SOUND ENGINE (TONE.JS + FUN NEW SFX: GONG, THUNDER, CHEER)
      *************************************************************************/
     const SoundFX = {
       enabled: true,
@@ -474,6 +569,7 @@
       noiseSynth: null,
       whistleSynth: null,
       fanfareSynth: null,
+      gongSynth: null,
 
       async init() {
         if (this.ready || typeof Tone === "undefined") return;
@@ -507,6 +603,16 @@
           this.fanfareSynth = new Tone.PolySynth(Tone.Synth).toDestination();
           this.fanfareSynth.volume.value = -12;
 
+          this.gongSynth = new Tone.FMSynth({
+            harmonicity: 3.1,
+            modulationIndex: 14,
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.004, decay: 0.85, sustain: 0.05, release: 0.4 },
+            modulation: { type: "square" },
+            modulationEnvelope: { attack: 0.002, decay: 0.45, sustain: 0, release: 0.2 }
+          }).toDestination();
+          this.gongSynth.volume.value = -9;
+
           this.ready = true;
         } catch (err) {
           console.warn("Audio init skipped:", err);
@@ -539,9 +645,7 @@
 
       playJawSnap() {
         if (!this.enabled || !this.ready) return;
-        try {
-          this.impactSynth.triggerAttackRelease("C3", "32n");
-        } catch (e) {}
+        try { this.impactSynth.triggerAttackRelease("C3", "32n"); } catch (e) {}
       },
 
       playClash(heavy = false) {
@@ -554,9 +658,7 @@
 
       playGateTick() {
         if (!this.enabled || !this.ready) return;
-        try {
-          this.whistleSynth.triggerAttackRelease("C5", "64n");
-        } catch (e) {}
+        try { this.whistleSynth.triggerAttackRelease("C5", "64n"); } catch (e) {}
       },
 
       playGatePull(smooth = true) {
@@ -582,6 +684,70 @@
         } catch (e) {}
       },
 
+      playGong() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          this.gongSynth.triggerAttackRelease("G2", "2n");
+        } catch (e) {}
+      },
+
+      playThunder() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
+          this.impactSynth.triggerAttackRelease("C1", "2n", t);
+          this.noiseSynth.volume.value = -10;
+          this.noiseSynth.triggerAttackRelease("2n", t + 0.05);
+        } catch (e) {}
+      },
+
+      playSpecial() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
+          this.fanfareSynth.triggerAttackRelease(["C4", "G4", "C5"], "16n", t);
+          this.impactSynth.triggerAttackRelease("E1", "8n", t + 0.08);
+          this.whistleSynth.triggerAttackRelease("D6", "16n", t + 0.04);
+        } catch (e) {}
+      },
+
+      playShutter() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          this.noiseSynth.volume.value = -10;
+          this.noiseSynth.triggerAttackRelease("64n");
+          this.chirpSynth.triggerAttackRelease(1800, "64n", Tone.now() + 0.02);
+        } catch (e) {}
+      },
+
+      playCheer() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
+          this.fanfareSynth.triggerAttackRelease(["E5", "G5"], "32n", t);
+          this.fanfareSynth.triggerAttackRelease(["A5", "C6"], "16n", t + 0.07);
+        } catch (e) {}
+      },
+
+      playFlyBuzz() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
+          this.chirpSynth.triggerAttackRelease(620, "16n", t);
+          this.chirpSynth.triggerAttackRelease(710, "16n", t + 0.06);
+          this.chirpSynth.triggerAttackRelease(590, "16n", t + 0.12);
+        } catch (e) {}
+      },
+
+      playSnack() {
+        if (!this.enabled || !this.ready) return;
+        try {
+          const t = Tone.now();
+          this.chirpSynth.triggerAttackRelease(950, "32n", t);
+          this.chirpSynth.triggerAttackRelease(1320, "32n", t + 0.055);
+        } catch (e) {}
+      },
+
       playRomance() {
         if (!this.enabled || !this.ready) return;
         try {
@@ -603,7 +769,93 @@
     };
 
     /*************************************************************************
-     * 2. COMIC CRICKET ROSTER (20 FIXED DISTINCT MANGA CHARACTERS - LOCKED)
+     * 2. FUN ADDITIONS: ARENA THEMES, SECRET SNACKS, DANMAKU & FORTUNE SLIPS
+     *************************************************************************/
+    const ARENA_THEMES = [
+      {
+        id: "nightmarket",
+        name: "廟口夜市",
+        icon: "🏮",
+        bgTop: "#2b1620",
+        bgMid: "#6d2932",
+        bgBot: "#d99b66",
+        boxBg: "rgba(255, 248, 232, 0.90)",
+        floor: "#e8cfa6",
+        accent: "#ef4444",
+        desc: "紅燈籠高掛，熱鬧氣氛讓雙方更好戰！"
+      },
+      {
+        id: "rain",
+        name: "午後雷雨",
+        icon: "🌧️",
+        bgTop: "#1e293b",
+        bgMid: "#334155",
+        bgBot: "#64748b",
+        boxBg: "rgba(241, 245, 249, 0.90)",
+        floor: "#cbd5e1",
+        accent: "#38bdf8",
+        desc: "偶爾打雷閃電，膽小蟲要小心嚇到！"
+      },
+      {
+        id: "meadow",
+        name: "花壇草埔",
+        icon: "🌾",
+        bgTop: "#5c4d2d",
+        bgMid: "#8fa863",
+        bgBot: "#e0c27e",
+        boxBg: "rgba(254, 252, 232, 0.90)",
+        floor: "#d9e2b3",
+        accent: "#16a34a",
+        desc: "夕陽螢火蟲飛舞，微風讓體力更持久！"
+      },
+      {
+        id: "ice",
+        name: "寒流冰店",
+        icon: "❄️",
+        bgTop: "#1e3a5f",
+        bgMid: "#3b82a6",
+        bgBot: "#bae6fd",
+        boxBg: "rgba(240, 249, 255, 0.92)",
+        floor: "#dbeafe",
+        accent: "#0284c7",
+        desc: "冷氣開最強，交手衝撞節奏特別爽快！"
+      }
+    ];
+
+    const SNACKS = [
+      { id: "none",  emoji: "💧", name: "原味清水", desc: "不加料純實力" },
+      { id: "leaf",  emoji: "🍃", name: "阿嬤地瓜葉", desc: "阿嬤怕你餓・超耐操" },
+      { id: "chili", emoji: "🌶️", name: "朝天椒乾", desc: "火氣特大・偶爾打嗝" },
+      { id: "honey", emoji: "🍯", name: "龍眼花蜜", desc: "甜嘴歌王・士氣滿點" },
+      { id: "tea",   emoji: "🍵", name: "老人茶湯", desc: "心如止水・不怕驚嚇" }
+    ];
+
+    const DANMAKU_LINES = [
+      "咬牠！咬牠！", "黑的卡猛啦！", "穩住別急喔！", "這招太帥了！",
+      "阿嬤煮飯好囉！", "嘶——好吵！", "給我開牙啦！", "快敲鑼助威！",
+      "有影沒影！？", "不要開閃光燈！", "這隻吃太飽了吧", "氣勢不能輸！"
+    ];
+
+    const SPECIAL_MOVES = {
+      tank:    { title: "鐵鉗無雙咬！", color: "#ef4444" },
+      singer:  { title: "高音震破屋瓦！", color: "#eab308" },
+      jumper:  { title: "飛毛旋風踢！", color: "#22c55e" },
+      warrior: { title: "江湖絕影斬！", color: "#0284c7" }
+    };
+
+    const FORTUNE_SLIPS = [
+      { rank: "大吉", text: "今日手感超順，輕刷兩下保證開牙！" },
+      { rank: "上上籤", text: "宜選寬牙黑甲，忌賽前手抖太快。" },
+      { rank: "中吉", text: "吃顆阿嬤地瓜葉，逆轉勝率默默上升。" },
+      { rank: "吉", text: "記得離紅框遠一點，裁判拍照技術很好。" },
+      { rank: "小吉", text: "遇到愛唱歌的對手，多按兩下敲鑼壓氣勢！" },
+      { rank: "趣味籤", text: "尾巴長長粉粉的那隻……別派牠出戰啦！" }
+    ];
+
+    const WALK_BUBBLES = ["散步中～♪", "今天天氣不錯", "草味挺香的", "等等咬爆你", "腿毛整理好"];
+
+    /*************************************************************************
+     * 3. COMIC CRICKET ROSTER (20 FIXED DISTINCT MANGA CHARACTERS - LOCKED)
      *************************************************************************/
     const ARCHETYPE_LABELS = {
       tank: "重裝格鬥型",
@@ -916,24 +1168,16 @@
     ];
 
     /*************************************************************************
-     * 3. VIRTUAL CANVAS COORDINATES, DPR SCALING & RESPONSIVE FIT ARENA
+     * 4. VIRTUAL CANVAS COORDINATES, DPR SCALING & RESPONSIVE FIT ARENA
      *************************************************************************/
     const VW = 1040;
     const VH = 650;
-    const BOX = {
-      x: 100,
-      y: 205,
-      w: 840,
-      h: 375,
-      midX: 520,
-      floorY: 488
-    };
+    const BOX = { x: 100, y: 205, w: 840, h: 375, midX: 520, floorY: 488 };
 
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     let canvasDPR = 1;
 
-    /** Resize canvas backing store for sharp Retina rendering on iPad & desktop */
     function syncCanvasDPR() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const targetW = Math.round(VW * dpr);
@@ -945,7 +1189,6 @@
       canvasDPR = dpr;
     }
 
-    /** Compute the largest 16:10 arena box that fits inside stageSlot without scrolling */
     function fitArena() {
       const slot = document.getElementById("stageSlot");
       const wrapper = document.getElementById("arena-wrapper");
@@ -967,18 +1210,15 @@
     }
 
     /*************************************************************************
-     * 4. MULTI-SEGMENT ELASTIC GRASS STEM ("貓勒／狗尾草" + PRECISION DAMPING)
+     * 5. ELASTIC GRASS STEM ("貓勒／狗尾草")
      *************************************************************************/
     class GrassStem {
       constructor(side) {
-        this.side = side; // 'p1' or 'p2'
+        this.side = side;
         this.active = false;
         this.segments = [];
-        const segCount = 10;
         const baseX = side === "p1" ? BOX.x + 120 : BOX.x + BOX.w - 120;
-        for (let i = 0; i < segCount; i++) {
-          this.segments.push({ x: baseX, y: 120 + i * 16 });
-        }
+        for (let i = 0; i < 10; i++) this.segments.push({ x: baseX, y: 120 + i * 16 });
         this.tipX = baseX;
         this.tipY = 260;
         this.prevTipX = baseX;
@@ -1015,8 +1255,7 @@
         if (isActive && cricket) {
           const zoneX = cricket.x + cricket.facing * 52;
           const zoneY = cricket.y - 24;
-          const distToZone = Math.hypot(goalX - zoneX, goalY - zoneY);
-          if (distToZone < 130) {
+          if (Math.hypot(goalX - zoneX, goalY - zoneY) < 130) {
             followRate = precisionMode ? 7.5 : 10.0;
             goalY = goalY * 0.86 + zoneY * 0.14;
           }
@@ -1039,9 +1278,7 @@
 
         this.tipX = this.segments[lastIdx].x;
         this.tipY = this.segments[lastIdx].y;
-        const dx = this.tipX - this.prevTipX;
-        const dy = this.tipY - this.prevTipY;
-        const rawSpeed = Math.hypot(dx, dy) / Math.max(0.01, dt);
+        const rawSpeed = Math.hypot(this.tipX - this.prevTipX, this.tipY - this.prevTipY) / Math.max(0.01, dt);
         this.speed = rawSpeed;
         this.smoothSpeed = this.smoothSpeed * 0.82 + rawSpeed * 0.18;
       }
@@ -1072,9 +1309,7 @@
         ctx.lineJoin = "round";
         ctx.beginPath();
         ctx.moveTo(this.segments[0].x, this.segments[0].y);
-        for (let i = 1; i < this.segments.length; i++) {
-          ctx.lineTo(this.segments[i].x, this.segments[i].y);
-        }
+        for (let i = 1; i < this.segments.length; i++) ctx.lineTo(this.segments[i].x, this.segments[i].y);
         ctx.strokeStyle = "#171717";
         ctx.lineWidth = 7.5;
         ctx.stroke();
@@ -1118,7 +1353,7 @@
     }
 
     /*************************************************************************
-     * 5. PROCEDURAL COMIC CRICKET RENDERER (4 DISTINCT MANGA ARCHETYPES + CEL SHADING)
+     * 6. PROCEDURAL COMIC CRICKET RENDERER
      *************************************************************************/
     function drawComicCricket(ctx, data, state) {
       const v = data.visual;
@@ -1153,9 +1388,10 @@
       ctx.translate(0, bobY);
       ctx.rotate(tilt);
 
-      if (mood === "fired" || mood === "victory") {
+      // Fired / Victory / Snack aura
+      if (mood === "fired" || mood === "victory" || state.snackId === "chili") {
         ctx.save();
-        ctx.strokeStyle = mood === "victory" ? "#f59e0b" : "#ef4444";
+        ctx.strokeStyle = mood === "victory" ? "#f59e0b" : (state.snackId === "chili" ? "#dc2626" : "#ef4444");
         ctx.lineWidth = 2.8;
         const pulse = Math.sin(performance.now() * 0.018) * 4;
         for (let r = 0; r < 6; r++) {
@@ -1166,9 +1402,18 @@
           ctx.stroke();
         }
         ctx.restore();
+      } else if (state.snackId === "tea") {
+        // Subtle zen ring around tea drinkers
+        ctx.save();
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 56 + Math.sin(performance.now() * 0.004) * 3, 34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // 1. Back cerci & female ovipositor
+      // Back cerci & female ovipositor
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
@@ -1194,10 +1439,8 @@
         ctx.stroke();
       }
 
-      // 2. Back jumping leg
       drawSerratedHindLeg(ctx, -12, 4, legS * 0.94, v.bodyDark, ink, Math.sin(walk) * 0.14 - 0.06, true);
 
-      // 3. Cape
       if (v.accessory === "red_cape" || v.accessory === "blue_cape") {
         const wave = Math.sin(performance.now() * 0.01) * 5;
         ctx.fillStyle = v.accessory === "red_cape" ? "#dc2626" : "#38bdf8";
@@ -1213,7 +1456,8 @@
         ctx.stroke();
       }
 
-      // 4. Segmented abdomen & carapace
+      // Slightly plumper abdomen if Grandma fed sweet potato leaves!
+      const chubby = state.snackId === "leaf" ? 1.1 : 1.0;
       const bodyGrad = ctx.createLinearGradient(0, -bodyH, 0, bodyH);
       bodyGrad.addColorStop(0, v.bodyLight);
       bodyGrad.addColorStop(0.45, v.bodyColor);
@@ -1223,7 +1467,7 @@
       ctx.strokeStyle = ink;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(-6, 4, bodyW, bodyH, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(-6, 4, bodyW * chubby, bodyH * chubby, -0.08, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
@@ -1246,18 +1490,13 @@
         ctx.strokeStyle = "#fde047";
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(-26, 2);
-        ctx.lineTo(-14, -6);
-        ctx.lineTo(-8, 4);
-        ctx.lineTo(6, -6);
+        ctx.moveTo(-26, 2); ctx.lineTo(-14, -6); ctx.lineTo(-8, 4); ctx.lineTo(6, -6);
         ctx.stroke();
       }
 
-      // 5. Wings
       const wingLift = (v.wingSpread || 0.25) + (mood === "fired" || mood === "victory" ? 0.55 : 0) + Math.sin(performance.now() * 0.055) * wingBuzz * 0.28;
       ctx.save();
       ctx.translate(6, -bodyH * 0.45);
-
       ctx.save();
       ctx.rotate(-0.18 - wingLift * 0.72);
       ctx.fillStyle = v.wingColor;
@@ -1266,8 +1505,7 @@
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.ellipse(-28, -4, 34, 11, 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
 
       ctx.save();
@@ -1278,8 +1516,7 @@
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.ellipse(-26, 0, 36, 12.5, 0.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "rgba(43, 29, 20, 0.35)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -1290,25 +1527,19 @@
       ctx.restore();
 
       if (wingLift > 0.75) {
-        ctx.strokeStyle = "#5c3a21";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(-28, -28, 16, Math.PI * 1.15, Math.PI * 1.65);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(-28, -32, 22, Math.PI * 1.2, Math.PI * 1.6);
-        ctx.stroke();
+        ctx.strokeStyle = state.snackId === "honey" ? "#d97706" : "#5c3a21";
+        ctx.lineWidth = state.snackId === "honey" ? 2.4 : 1.8;
+        ctx.beginPath(); ctx.arc(-28, -28, 16, Math.PI * 1.15, Math.PI * 1.65); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-28, -32, 22, Math.PI * 1.2, Math.PI * 1.6); ctx.stroke();
       }
       ctx.restore();
 
-      // 6. Thorax saddle & chest accessories
       ctx.fillStyle = bodyGrad;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.ellipse(16, -2, 18, bodyH * 0.84, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "rgba(255,255,255,0.28)";
       ctx.beginPath();
@@ -1316,68 +1547,38 @@
       ctx.fill();
 
       if (v.accessory === "green_scarf") {
-        ctx.fillStyle = "#22c55e";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.ellipse(23, -1, 10, 16, 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(22, 12); ctx.lineTo(10, 24); ctx.lineTo(20, 22); ctx.closePath();
-        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#22c55e"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(23, -1, 10, 16, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(22, 12); ctx.lineTo(10, 24); ctx.lineTo(20, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (v.accessory === "rope_sash") {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15);
-        ctx.stroke();
-        ctx.strokeStyle = "#e6c387";
-        ctx.lineWidth = 5;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15);
-        ctx.stroke();
+        ctx.strokeStyle = ink; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15); ctx.stroke();
+        ctx.strokeStyle = "#e6c387"; ctx.lineWidth = 5; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(8, -19); ctx.quadraticCurveTo(18, -2, 24, 15); ctx.stroke();
         ctx.setLineDash([]);
       } else if (v.accessory === "red_bib") {
-        ctx.fillStyle = "#dc2626";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(10, 4); ctx.lineTo(29, 2); ctx.lineTo(22, 22); ctx.lineTo(4, 18); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fde047";
-        ctx.font = "900 10px 'Noto Sans TC'";
-        ctx.fillText("福", 11, 16);
+        ctx.fillStyle = "#dc2626"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(29, 2); ctx.lineTo(22, 22); ctx.lineTo(4, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fde047"; ctx.font = "900 10px 'Noto Sans TC'"; ctx.fillText("福", 11, 16);
       } else if (v.accessory === "bandaid") {
-        ctx.save();
-        ctx.translate(-8, -10);
-        ctx.rotate(-0.3);
-        ctx.fillStyle = "#fef3c7";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2;
-        ctx.fillRect(-10, -4, 20, 8);
-        ctx.strokeRect(-10, -4, 20, 8);
-        ctx.fillStyle = "#e6b89c";
-        ctx.fillRect(-3, -3, 6, 6);
+        ctx.save(); ctx.translate(-8, -10); ctx.rotate(-0.3);
+        ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        ctx.fillRect(-10, -4, 20, 8); ctx.strokeRect(-10, -4, 20, 8);
+        ctx.fillStyle = "#e6b89c"; ctx.fillRect(-3, -3, 6, 6);
         ctx.restore();
       }
 
-      // 7. Legs
       const stepA = Math.sin(walk * 2) * 5;
       const stepB = Math.cos(walk * 2) * 5;
       drawWalkingLeg(ctx, 4, 12, -4 + stepA, 28, v.bodyDark, ink);
       drawWalkingLeg(ctx, 20, 12, 26 + stepB, 28, v.bodyColor, ink);
       drawSerratedHindLeg(ctx, -18, 6, legS, v.bodyColor, ink, Math.sin(walk) * 0.14, false);
 
-      // 8. Head, antennae, eyes & jaws
       ctx.save();
       ctx.translate(headX, headY);
-
       const antWave = Math.sin(performance.now() * 0.009) * (mood === "fired" ? 8 : 3);
       const antBack = mood === "scared" ? -26 : 0;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(4, -headR + 3);
       ctx.quadraticCurveTo(22 + antBack, -headR - 26 + antWave, 44 + antBack, -headR - 22 + antWave);
@@ -1389,77 +1590,65 @@
       headGrad.addColorStop(0, v.bodyLight);
       headGrad.addColorStop(0.55, v.bodyColor);
       headGrad.addColorStop(1, v.bodyDark);
-      ctx.fillStyle = headGrad;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, headR * 1.05, headR * 0.96, 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = headGrad; ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, headR * 1.05, headR * 0.96, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       const jawSpread = (mood === "fired" ? 0.55 : 0.08) + jawOpen * 0.55;
       const jawLen = arch === "tank" ? 16 : arch === "jumper" ? 19 : 13;
-      ctx.fillStyle = v.bodyDark;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.4;
+      ctx.fillStyle = v.bodyDark; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
 
-      ctx.save();
-      ctx.translate(headR * 0.68, 6);
-      ctx.rotate(-jawSpread);
-      ctx.beginPath();
-      ctx.moveTo(0, -3);
-      ctx.quadraticCurveTo(jawLen * 0.7, -5, jawLen, 2);
-      ctx.lineTo(2, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.translate(headR * 0.68, 6); ctx.rotate(-jawSpread);
+      ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(jawLen * 0.7, -5, jawLen, 2); ctx.lineTo(2, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
 
-      ctx.save();
-      ctx.translate(headR * 0.62, 11);
-      ctx.rotate(jawSpread * 0.95);
-      ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.quadraticCurveTo(jawLen * 0.65, 5, jawLen * 0.92, -1);
-      ctx.lineTo(1, -4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.translate(headR * 0.62, 11); ctx.rotate(jawSpread * 0.95);
+      ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(jawLen * 0.65, 5, jawLen * 0.92, -1); ctx.lineTo(1, -4); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
 
       drawMangaEye(ctx, 7, -3, v.eyeStyle, mood, ink);
       drawHeadgear(ctx, v.headgear, headR, ink);
       ctx.restore();
 
-      // 10. Weapon / pose
       drawWeaponPose(ctx, v.weapon, v.bodyColor, v.bodyLight, ink, mood);
 
-      // 11. Mood effects
       if (mood === "scared" || mood === "tired") {
-        ctx.fillStyle = "#38bdf8";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2;
+        ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = ink; ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(headX - 8, headY - headR - 14);
         ctx.quadraticCurveTo(headX - 15, headY - headR - 2, headX - 8, headY - headR - 1);
         ctx.quadraticCurveTo(headX - 1, headY - headR - 2, headX - 8, headY - headR - 14);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
       }
       if (mood === "scared" && state.surrender) {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-4, -bodyH); ctx.lineTo(-4, -bodyH - 36);
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(-4, -bodyH - 36, 26, 17);
-        ctx.strokeRect(-4, -bodyH - 36, 26, 17);
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-4, -bodyH); ctx.lineTo(-4, -bodyH - 36); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(-4, -bodyH - 36, 26, 17); ctx.strokeRect(-4, -bodyH - 36, 26, 17);
       }
       if (mood === "romance") {
         const hBob = Math.sin(performance.now() * 0.008) * 5;
         drawMiniHeart(ctx, headX + 8, headY - headR - 18 + hBob, 9, "#f43f5e", ink);
         drawMiniHeart(ctx, headX - 14, headY - headR - 28 - hBob, 6, "#fb7185", ink);
+      }
+
+      // Funny comic anger vein 💢 when heated up!
+      if (mood === "fired" && state.showAngryVein) {
+        ctx.save();
+        ctx.translate(headX - 14, headY - headR - 10);
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(-4, -4, 4, 0, Math.PI * 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(4, -4, 4, Math.PI * 0.5, Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(4, 4, 4, Math.PI, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-4, 4, 4, Math.PI * 1.5, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       ctx.restore();
@@ -1474,47 +1663,29 @@
       const footX = -46 * legScale;
       const footY = 22;
 
-      ctx.fillStyle = color;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = isBack ? 2.4 : 2.8;
+      ctx.fillStyle = color; ctx.strokeStyle = ink; ctx.lineWidth = isBack ? 2.4 : 2.8;
       ctx.beginPath();
       ctx.moveTo(4, 2);
       ctx.quadraticCurveTo(kneeX * 0.35 - 10, kneeY * 0.72 - 6, kneeX, kneeY);
       ctx.quadraticCurveTo(kneeX * 0.55 + 8, kneeY * 0.35 + 8, -4, 8);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
 
       if (!isBack) {
-        ctx.strokeStyle = "rgba(43, 29, 20, 0.35)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(43, 29, 20, 0.35)"; ctx.lineWidth = 1.6;
         for (let m = 0.25; m <= 0.75; m += 0.22) {
-          const mx = kneeX * m;
-          const my = kneeY * m;
-          ctx.beginPath();
-          ctx.moveTo(mx - 4, my + 2);
-          ctx.lineTo(mx + 3, my - 4);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(kneeX * m - 4, kneeY * m + 2); ctx.lineTo(kneeX * m + 3, kneeY * m - 4); ctx.stroke();
         }
       }
 
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = isBack ? 3.2 : 3.8;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(kneeX, kneeY);
-      ctx.lineTo(footX, footY);
-      ctx.lineTo(footX - 8, footY + 3);
-      ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = isBack ? 3.2 : 3.8; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(kneeX, kneeY); ctx.lineTo(footX, footY); ctx.lineTo(footX - 8, footY + 3); ctx.stroke();
 
       ctx.lineWidth = 1.8;
       for (let sp = 0.25; sp <= 0.8; sp += 0.18) {
         const sx = kneeX + (footX - kneeX) * sp;
         const sy = kneeY + (footY - kneeY) * sp;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx - 6, sy - 2);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 6, sy - 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1522,78 +1693,36 @@
     function drawWalkingLeg(ctx, ox, oy, fx, fy, color, ink) {
       const mx = (ox + fx) * 0.5 + 3;
       const my = (oy + fy) * 0.5 - 4;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 4.6;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(mx, my);
-      ctx.lineTo(fx, fy);
-      ctx.lineTo(fx + 6, fy + 1);
-      ctx.stroke();
-
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(mx, my);
-      ctx.lineTo(fx, fy);
-      ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = 4.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(mx, my); ctx.lineTo(fx, fy); ctx.lineTo(fx + 6, fy + 1); ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(mx, my); ctx.lineTo(fx, fy); ctx.stroke();
     }
 
     function drawMangaEye(ctx, ex, ey, style, mood, ink) {
-      ctx.save();
-      ctx.translate(ex, ey);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 7.5, 8.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.save(); ctx.translate(ex, ey);
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       const pupilR = mood === "scared" ? 2.4 : 4.2;
       ctx.fillStyle = "#171717";
-      ctx.beginPath();
-      ctx.arc(2.2, 0.5, pupilR, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.beginPath(); ctx.arc(2.2, 0.5, pupilR, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0.8, -2.2, 2.0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(0.8, -2.2, 2.0, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
       if (mood === "fired" || style === "fierce" || style === "sharp") {
-        ctx.beginPath();
-        ctx.moveTo(-8, -8);
-        ctx.lineTo(9, -3);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(9, -3); ctx.stroke();
       } else if (style === "deadpan" || style === "wise") {
-        ctx.fillStyle = "rgba(0,0,0,0.22)";
-        ctx.fillRect(-7, -8, 14, 5);
-        ctx.beginPath();
-        ctx.moveTo(-8, -3);
-        ctx.lineTo(8, -3);
-        ctx.stroke();
+        ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(-7, -8, 14, 5);
+        ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(8, -3); ctx.stroke();
       } else if (mood === "scared") {
-        ctx.beginPath();
-        ctx.moveTo(-7, -4);
-        ctx.lineTo(6, -10);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(6, -10); ctx.stroke();
       }
 
       if (style === "cheerful" && mood !== "fired" && mood !== "scared") {
-        ctx.fillStyle = "#e11d48";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(2, 9, 4.2, 0, Math.PI);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#e11d48"; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(2, 9, 4.2, 0, Math.PI); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1602,184 +1731,72 @@
       if (!gear || gear === "none") return;
       const wave = Math.sin(performance.now() * 0.012) * 4;
       ctx.save();
-
       if (gear === "red_headband" || gear === "chef_band") {
-        const bandColor = gear === "red_headband" ? "#e63946" : "#f8fafc";
-        ctx.fillStyle = bandColor;
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.roundRect(-headR + 1, -headR + 3, headR * 1.95, 7, 3);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = gear === "red_headband" ? "#e63946" : "#f8fafc";
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.roundRect(-headR + 1, -headR + 3, headR * 1.95, 7, 3); ctx.fill(); ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(-headR + 2, -headR + 6);
         ctx.quadraticCurveTo(-headR - 18, -headR - 4 + wave, -headR - 30, -headR + 3 + wave);
         ctx.lineTo(-headR - 25, -headR + 10 + wave);
         ctx.quadraticCurveTo(-headR - 14, -headR + 5, -headR + 2, -headR + 9);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (gear === "ninja_band") {
-        ctx.fillStyle = "#efe3c2";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.roundRect(-headR + 2, -headR + 2, headR * 1.85, 6.5, 3);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(-headR, -headR + 5, 5, 4, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#efe3c2"; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(-headR + 2, -headR + 2, headR * 1.85, 6.5, 3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-headR, -headR + 5, 5, 4, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (gear === "spiky_hair") {
-        ctx.fillStyle = "#8a2614";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-10, -headR + 4);
-        ctx.lineTo(-6, -headR - 12);
-        ctx.lineTo(1, -headR + 1);
-        ctx.lineTo(8, -headR - 10);
-        ctx.lineTo(12, -headR + 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#8a2614"; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-10, -headR + 4); ctx.lineTo(-6, -headR - 12); ctx.lineTo(1, -headR + 1); ctx.lineTo(8, -headR - 10); ctx.lineTo(12, -headR + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (gear === "white_brows") {
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 4.2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-4, -9);
-        ctx.quadraticCurveTo(6, -16, 18, -8);
-        ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-4, -9); ctx.quadraticCurveTo(6, -16, 18, -8); ctx.stroke();
       } else if (gear === "sunglasses") {
-        ctx.fillStyle = "#171717";
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.roundRect(-1, -10, 17, 11, 3);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(3, -8); ctx.lineTo(7, -1);
-        ctx.stroke();
+        ctx.fillStyle = "#171717"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.roundRect(-1, -10, 17, 11, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(3, -8); ctx.lineTo(7, -1); ctx.stroke();
       } else if (gear === "ninja_mask") {
-        ctx.fillStyle = "#1e293b";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 4, headR * 0.96, 0.05, Math.PI - 0.1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#1e293b"; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 4, headR * 0.96, 0.05, Math.PI - 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (gear === "sakura") {
         ctx.translate(-4, -headR + 2);
-        ctx.fillStyle = "#fbcfe8";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1.8;
+        ctx.fillStyle = "#fbcfe8"; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
         for (let p = 0; p < 5; p++) {
           const a = (p / 5) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.ellipse(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 3, a, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 3, a, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        ctx.fillStyle = "#facc15";
-        ctx.beginPath();
-        ctx.arc(0, 0, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
       } else if (gear === "samurai_helm") {
-        ctx.fillStyle = "#334155";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(0, -4, headR * 1.08, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#334155"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, -4, headR * 1.08, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#facc15";
-        ctx.beginPath();
-        ctx.moveTo(4, -headR - 2);
-        ctx.lineTo(14, -headR - 18);
-        ctx.lineTo(8, -headR - 6);
-        ctx.lineTo(-4, -headR - 17);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(4, -headR - 2); ctx.lineTo(14, -headR - 18); ctx.lineTo(8, -headR - 6); ctx.lineTo(-4, -headR - 17); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (gear === "straw_hat") {
-        ctx.fillStyle = "#eab308";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-34, -headR + 5);
-        ctx.quadraticCurveTo(0, -headR - 22, 34, -headR + 5);
-        ctx.quadraticCurveTo(0, -headR + 10, -34, -headR + 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#eab308"; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-34, -headR + 5); ctx.quadraticCurveTo(0, -headR - 22, 34, -headR + 5); ctx.quadraticCurveTo(0, -headR + 10, -34, -headR + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (gear === "crown") {
-        ctx.fillStyle = "#facc15";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-12, -headR + 3);
-        ctx.lineTo(-15, -headR - 12);
-        ctx.lineTo(-5, -headR - 4);
-        ctx.lineTo(0, -headR - 15);
-        ctx.lineTo(6, -headR - 4);
-        ctx.lineTo(15, -headR - 12);
-        ctx.lineTo(12, -headR + 3);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#e63946";
-        ctx.beginPath();
-        ctx.arc(0, -headR - 2, 2.8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-12, -headR + 3); ctx.lineTo(-15, -headR - 12); ctx.lineTo(-5, -headR - 4); ctx.lineTo(0, -headR - 15); ctx.lineTo(6, -headR - 4); ctx.lineTo(15, -headR - 12); ctx.lineTo(12, -headR + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(0, -headR - 2, 2.8, 0, Math.PI * 2); ctx.fill();
       } else if (gear === "pirate_patch") {
-        ctx.fillStyle = "#dc2626";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(0, -4, headR * 1.02, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-12, -10); ctx.lineTo(14, 0);
-        ctx.stroke();
-        ctx.fillStyle = "#171717";
-        ctx.beginPath();
-        ctx.ellipse(7, -3, 7, 7.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "#dc2626"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, -4, headR * 1.02, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(14, 0); ctx.stroke();
+        ctx.fillStyle = "#171717"; ctx.beginPath(); ctx.ellipse(7, -3, 7, 7.5, 0, 0, Math.PI * 2); ctx.fill();
       } else if (gear === "thunder_horns") {
-        ctx.fillStyle = "#facc15";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(-8, -headR + 4); ctx.lineTo(-16, -headR - 16); ctx.lineTo(-1, -headR + 1);
         ctx.moveTo(4, -headR + 2); ctx.lineTo(14, -headR - 18); ctx.lineTo(12, -headR + 4);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
       } else if (gear === "lion_hood") {
-        ctx.fillStyle = "#ef4444";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(-2, -6, headR * 1.15, Math.PI * 0.9, Math.PI * 2.08);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = "#ef4444"; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(-2, -6, headR * 1.15, Math.PI * 0.9, Math.PI * 2.08); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fde047";
         for (let k = -16; k <= 12; k += 8) {
-          ctx.beginPath();
-          ctx.arc(k, -headR - 3, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(k, -headR - 3, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
       ctx.restore();
@@ -1789,101 +1806,55 @@
       if (!weapon || weapon === "none") return;
       const swing = Math.sin(performance.now() * (mood === "fired" ? 0.018 : 0.007)) * 0.16;
       ctx.save();
-
       if (weapon === "fists") {
-        ctx.fillStyle = bodyColor;
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.6;
-        ctx.save();
-        ctx.translate(48, 4 + Math.sin(performance.now() * 0.01) * 2.5);
-        ctx.beginPath();
-        ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-        ctx.beginPath();
-        ctx.arc(28, 12, 6.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = bodyColor; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+        ctx.save(); ctx.translate(48, 4 + Math.sin(performance.now() * 0.01) * 2.5);
+        ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(28, 12, 6.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (weapon === "grass_sword" || weapon === "ice_sword" || weapon === "cutlass") {
-        ctx.translate(42, 6);
-        ctx.rotate(-0.35 + swing);
+        ctx.translate(42, 6); ctx.rotate(-0.35 + swing);
         ctx.fillStyle = weapon === "ice_sword" ? "#7dd3fc" : weapon === "cutlass" ? "#cbd5e1" : "#65a30d";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(0, 0);
         if (weapon === "cutlass") {
-          ctx.quadraticCurveTo(22, -14, 34, -34);
-          ctx.quadraticCurveTo(18, -26, -4, -6);
+          ctx.quadraticCurveTo(22, -14, 34, -34); ctx.quadraticCurveTo(18, -26, -4, -6);
         } else {
-          ctx.lineTo(14, -36);
-          ctx.lineTo(2, -32);
-          ctx.lineTo(-5, -3);
+          ctx.lineTo(14, -36); ctx.lineTo(2, -32); ctx.lineTo(-5, -3);
         }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-8, -1); ctx.lineTo(6, 3);
-        ctx.stroke();
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-8, -1); ctx.lineTo(6, 3); ctx.stroke();
       } else if (weapon === "bamboo_staff") {
-        ctx.translate(42, 6);
-        ctx.rotate(0.15 + swing * 0.5);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 7;
+        ctx.translate(42, 6); ctx.rotate(0.15 + swing * 0.5);
+        ctx.strokeStyle = ink; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 22); ctx.stroke();
-        ctx.strokeStyle = "#84cc16";
-        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#84cc16"; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 22); ctx.stroke();
       } else if (weapon === "leaf_fan") {
-        ctx.translate(40, 8);
-        ctx.rotate(-0.3 + swing);
-        ctx.fillStyle = "#4ade80";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, 22, -1.25, -0.25);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.translate(40, 8); ctx.rotate(-0.3 + swing);
+        ctx.fillStyle = "#4ade80"; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 22, -1.25, -0.25); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (weapon === "spatula") {
-        ctx.translate(44, 6);
-        ctx.rotate(-0.3 + swing);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 4;
+        ctx.translate(44, 6); ctx.rotate(-0.3 + swing);
+        ctx.strokeStyle = ink; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(8, -18); ctx.stroke();
-        ctx.fillStyle = "#e2e8f0";
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(2, -32, 16, 15);
-        ctx.strokeRect(2, -32, 16, 15);
+        ctx.fillStyle = "#e2e8f0"; ctx.lineWidth = 2.2;
+        ctx.fillRect(2, -32, 16, 15); ctx.strokeRect(2, -32, 16, 15);
       } else if (weapon === "mic") {
-        ctx.translate(44, 8);
-        ctx.rotate(-0.25 + swing);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 5;
+        ctx.translate(44, 8); ctx.rotate(-0.25 + swing);
+        ctx.strokeStyle = ink; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(6, -12); ctx.stroke();
-        ctx.fillStyle = "#facc15";
-        ctx.lineWidth = 2.2;
+        ctx.fillStyle = "#facc15"; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(8, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (weapon === "nunchuck") {
-        ctx.translate(42, 8);
-        ctx.rotate(swing * 1.4);
-        ctx.fillStyle = "#f59e0b";
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(-3, -18, 6, 18);
-        ctx.strokeRect(-3, -18, 6, 18);
+        ctx.translate(42, 8); ctx.rotate(swing * 1.4);
+        ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+        ctx.fillRect(-3, -18, 6, 18); ctx.strokeRect(-3, -18, 6, 18);
         ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, -24); ctx.stroke();
-        ctx.fillRect(12, -24, 16, 6);
-        ctx.strokeRect(12, -24, 16, 6);
+        ctx.fillRect(12, -24, 16, 6); ctx.strokeRect(12, -24, 16, 6);
       } else if (weapon === "notes") {
         const nBob = Math.sin(performance.now() * 0.008) * 4;
-        ctx.fillStyle = "#92400e";
-        ctx.font = "900 18px sans-serif";
+        ctx.fillStyle = "#92400e"; ctx.font = "900 18px sans-serif";
         ctx.fillText("♪", 46, -18 + nBob);
         ctx.fillText("♫", -22, -36 - nBob);
       }
@@ -1891,45 +1862,32 @@
     }
 
     function drawMiniHeart(ctx, x, y, r, color, ink) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = color;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.8;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = color; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(0, r * 0.6);
       ctx.bezierCurveTo(-r, -r * 0.2, -r * 0.8, -r, 0, -r * 0.35);
       ctx.bezierCurveTo(r * 0.8, -r, r, -r * 0.2, 0, r * 0.6);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
     function renderMenuShowcase() {
       const sc = document.getElementById("menuShowcaseCanvas");
       if (!sc) return;
-      if (sc.width !== 640 || sc.height !== 106) {
-        sc.width = 640;
-        sc.height = 106;
-      }
+      if (sc.width !== 640 || sc.height !== 106) { sc.width = 640; sc.height = 106; }
       const sctx = sc.getContext("2d");
       sctx.clearRect(0, 0, sc.width, sc.height);
-      const featured = CRICKET_ROSTER.slice(0, 5);
       const t = performance.now() * 0.003;
-      featured.forEach((c, idx) => {
+      CRICKET_ROSTER.slice(0, 5).forEach((c, idx) => {
         drawComicCricket(sctx, c, {
-          x: 68 + idx * 126,
-          y: 66,
-          facing: 1,
-          scale: 0.64,
-          mood: "calm",
-          walkCycle: t + idx * 0.8
+          x: 68 + idx * 126, y: 66, facing: 1, scale: 0.64, mood: "calm", walkCycle: t + idx * 0.8
         });
       });
     }
 
     /*************************************************************************
-     * 6. INPUT CONTROLLER (MULTI-TOUCH iPad POINTERS + MOUSE + WEBCAM)
+     * 7. INPUT CONTROLLER (MULTI-TOUCH iPad POINTERS + MOUSE + WEBCAM)
      *************************************************************************/
     const SENSITIVITY_PRESETS = [
       { id: "steady", label: "穩重", baseAlpha: 0.14, maxAlpha: 0.32, deadzone: 4.5, mouseDamp: 0.52 },
@@ -1947,38 +1905,25 @@
         this.hands = null;
         this.stream = null;
         this.processing = false;
-        this.sensIdx = 0; // Default to "穩重"
-
-        // Track simultaneous pointers by pointerId for flawless 2P multi-touch on iPad!
+        this.sensIdx = 0;
         this.activePointers = new Map();
 
         const makeHand = (x, y) => ({
-          x, y, prevX: x, prevY: y,
-          vy: 0,
-          pinching: false,
-          pinchHoldMs: 0,
-          visible: false,
-          pointerType: "mouse",
-          lastSeenMs: 0,
-          speed: 0,
-          smoothSpeed: 0
+          x, y, prevX: x, prevY: y, vy: 0, pinching: false, pinchHoldMs: 0,
+          visible: false, pointerType: "mouse", lastSeenMs: 0, speed: 0, smoothSpeed: 0
         });
-
         this.p1 = makeHand(300, 360);
         this.p2 = makeHand(740, 360);
-
         this.bindPointerEvents();
       }
 
-      getPreset() {
-        return SENSITIVITY_PRESETS[this.sensIdx];
-      }
+      getPreset() { return SENSITIVITY_PRESETS[this.sensIdx]; }
 
       cycleSensitivity() {
         this.sensIdx = (this.sensIdx + 1) % SENSITIVITY_PRESETS.length;
         const p = this.getPreset();
-        document.getElementById("btnSensitivity").textContent = `🎛️ 手感：${p.label}`;
-        showToast(`🎛️ 已切換手感為【${p.label}】${p.id === "steady" ? "（推薦：防抖易逗弄）" : ""}`);
+        document.getElementById("btnSensitivity").textContent = `🎛️ ${p.label}`;
+        showToast(`🎛️ 已切換手感為【${p.label}】${p.id === "steady" ? "（防抖推薦）" : ""}`);
       }
 
       toVirtual(e) {
@@ -1989,7 +1934,6 @@
         };
       }
 
-      /** Slight upward offset for iPad touch during TEASE so fingertips don't hide antennae */
       adjustForTouch(pos, pointerType) {
         if (pointerType === "touch" && Game.phase === "TEASE") {
           return { x: pos.x, y: Math.max(BOX.y + 20, pos.y - 26) };
@@ -2004,10 +1948,8 @@
         target.pointerType = pointerType;
 
         if (snap || !target.visible) {
-          target.prevX = adjusted.x;
-          target.prevY = adjusted.y;
-          target.x = adjusted.x;
-          target.y = adjusted.y;
+          target.prevX = target.x = adjusted.x;
+          target.prevY = target.y = adjusted.y;
           target.vy = 0;
           target.speed = 0;
         } else {
@@ -2022,67 +1964,52 @@
           target.speed = instSpeed;
           target.smoothSpeed = target.smoothSpeed * 0.78 + instSpeed * 0.22;
         }
-
         target.visible = true;
         target.lastSeenMs = now;
       }
 
       sideHasActivePointer(side) {
-        for (const info of this.activePointers.values()) {
-          if (info.side === side) return true;
-        }
+        for (const info of this.activePointers.values()) if (info.side === side) return true;
         return false;
       }
 
       bindPointerEvents() {
-        // Prevent iPad long-press context menu & selection inside arena
         this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
         this.canvas.addEventListener("selectstart", (e) => e.preventDefault());
 
-        const onPointerDown = (e) => {
+        this.canvas.addEventListener("pointerdown", (e) => {
           SoundFX.init();
           if (this.useWebcam) return;
           e.preventDefault();
-
           const pos = this.toVirtual(e);
           const side = (this.is2P && pos.x >= VW * 0.5) ? "p2" : "p1";
           const target = side === "p2" ? this.p2 : this.p1;
-
           this.activePointers.set(e.pointerId, { side, type: e.pointerType || "touch" });
-          try {
-            this.canvas.setPointerCapture(e.pointerId);
-          } catch (_) {}
-
+          try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
           this.applyPointerUpdate(target, pos, e.pointerType || "touch", true);
           target.pinching = true;
-        };
+        }, { passive: false });
 
-        const onPointerMove = (e) => {
+        this.canvas.addEventListener("pointermove", (e) => {
           if (this.useWebcam) return;
           const active = this.activePointers.get(e.pointerId);
           const pos = this.toVirtual(e);
-
           if (active) {
             e.preventDefault();
-            const target = active.side === "p2" ? this.p2 : this.p1;
-            this.applyPointerUpdate(target, pos, active.type, false);
+            this.applyPointerUpdate(active.side === "p2" ? this.p2 : this.p1, pos, active.type, false);
           } else if (e.pointerType === "mouse") {
-            // Smooth mouse hover tracking (lets desktop players tease without holding click!)
             const side = (this.is2P && pos.x >= VW * 0.5) ? "p2" : "p1";
-            const target = side === "p2" ? this.p2 : this.p1;
-            this.applyPointerUpdate(target, pos, "mouse", false);
+            this.applyPointerUpdate(side === "p2" ? this.p2 : this.p1, pos, "mouse", false);
           }
-        };
+        }, { passive: false });
 
         const onPointerUp = (e) => {
           const active = this.activePointers.get(e.pointerId);
           if (!active) return;
           this.activePointers.delete(e.pointerId);
-
           if (!this.sideHasActivePointer(active.side)) {
             const target = active.side === "p2" ? this.p2 : this.p1;
             target.pinching = false;
-            // For touch devices, hide pointer immediately on lift so no ghost foul alerts occur
             if (active.type !== "mouse") {
               target.visible = false;
               target.smoothSpeed = 0;
@@ -2091,9 +2018,6 @@
             }
           }
         };
-
-        this.canvas.addEventListener("pointerdown", onPointerDown, { passive: false });
-        this.canvas.addEventListener("pointermove", onPointerMove, { passive: false });
         this.canvas.addEventListener("pointerup", onPointerUp);
         this.canvas.addEventListener("pointercancel", onPointerUp);
         this.canvas.addEventListener("pointerleave", (e) => {
@@ -2121,14 +2045,13 @@
 
       async enableWebcam() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast("⚠️ 瀏覽器不支援鏡頭，已切換滑鼠／iPad 觸控模式");
+          showToast("⚠️ 瀏覽器不支援鏡頭，已切換滑鼠／觸控模式");
           this.disableWebcam();
           return false;
         }
         try {
           this.stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: 640, height: 480, facingMode: "user" },
-            audio: false
+            video: { width: 640, height: 480, facingMode: "user" }, audio: false
           });
           this.video.srcObject = this.stream;
           await this.video.play();
@@ -2137,12 +2060,7 @@
             this.hands = new Hands({
               locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
             });
-            this.hands.setOptions({
-              maxNumHands: 2,
-              modelComplexity: 0,
-              minDetectionConfidence: 0.55,
-              minTrackingConfidence: 0.5
-            });
+            this.hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.55, minTrackingConfidence: 0.5 });
             this.hands.onResults((res) => this.onHandResults(res));
           }
 
@@ -2150,11 +2068,10 @@
           this.camReady = true;
           this.updateCamUI();
           this.pumpWebcam();
-          showToast("📷 視訊體感已啟動！（穩重防抖模式）");
+          showToast("📷 視訊體感已啟動！");
           return true;
         } catch (err) {
-          console.warn("Webcam denied or failed:", err);
-          showToast("⚠️ 無法開啟鏡頭，已自動改用滑鼠／iPad 觸控模式");
+          showToast("⚠️ 無法開啟鏡頭，自動改用滑鼠／iPad 觸控");
           this.disableWebcam();
           return false;
         }
@@ -2175,7 +2092,7 @@
         const label = document.getElementById("camBtnLabel");
         if (this.useWebcam && this.camReady) {
           dot.className = "w-2 h-2 rounded-full bg-emerald-400 border border-black shrink-0";
-          label.textContent = "視訊中 (切觸控)";
+          label.textContent = "視訊中";
         } else {
           dot.className = "w-2 h-2 rounded-full bg-amber-300 border border-black shrink-0";
           label.textContent = "視訊體感";
@@ -2186,9 +2103,7 @@
         if (!this.useWebcam || !this.camReady) return;
         if (this.hands && !this.processing && this.video.readyState >= 2) {
           this.processing = true;
-          try {
-            await this.hands.send({ image: this.video });
-          } catch (e) {}
+          try { await this.hands.send({ image: this.video }); } catch (e) {}
           this.processing = false;
         }
         requestAnimationFrame(() => this.pumpWebcam());
@@ -2197,36 +2112,21 @@
       onHandResults(results) {
         const now = performance.now();
         const preset = this.getPreset();
-        const landmarksList = results.multiHandLandmarks || [];
-
-        for (const lm of landmarksList) {
-          const thumb = lm[4];
-          const index = lm[8];
-          const wrist = lm[0];
-          const midMcp = lm[9];
-
-          const rawNormX = 1 - (index.x * 0.55 + midMcp.x * 0.45);
-          const rawNormY = index.y * 0.55 + midMcp.y * 0.45;
-          const mapWorkspace = (val, pad = 0.12) => Math.max(0, Math.min(1, (val - pad) / (1 - pad * 2)));
-          const mx = mapWorkspace(rawNormX, 0.12) * VW;
-          const my = mapWorkspace(rawNormY, 0.12) * VH;
-
+        for (const lm of (results.multiHandLandmarks || [])) {
+          const thumb = lm[4], index = lm[8], wrist = lm[0], midMcp = lm[9];
+          const mapW = (val, pad = 0.12) => Math.max(0, Math.min(1, (val - pad) / (1 - pad * 2)));
+          const mx = mapW(1 - (index.x * 0.55 + midMcp.x * 0.45)) * VW;
+          const my = mapW(index.y * 0.55 + midMcp.y * 0.45) * VH;
           const palmSize = Math.max(0.06, Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y));
           const pinchRatio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / palmSize;
-
-          let target = this.p1;
-          if (this.is2P) target = mx < VW * 0.5 ? this.p1 : this.p2;
-
+          const target = this.is2P ? (mx < VW * 0.5 ? this.p1 : this.p2) : this.p1;
           const dt = Math.max(0.016, Math.min(0.12, (now - (target.lastSeenMs || now - 33)) / 1000));
           target.prevX = target.x;
           target.prevY = target.y;
-
           const dist = Math.hypot(mx - target.x, my - target.y);
 
-          if (!target.visible) {
-            target.x = mx;
-            target.y = my;
-          } else if (dist > preset.deadzone) {
+          if (!target.visible) { target.x = mx; target.y = my; }
+          else if (dist > preset.deadzone) {
             const speedFactor = Math.min(1, Math.max(0, (dist - preset.deadzone) / 95));
             let alpha = preset.baseAlpha + (preset.maxAlpha - preset.baseAlpha) * speedFactor;
             if (Game.phase === "TEASE") alpha *= 0.72;
@@ -2234,39 +2134,34 @@
             target.y += (my - target.y) * alpha;
           }
 
-          const moveDist = Math.hypot(target.x - target.prevX, target.y - target.prevY);
-          const instSpeed = moveDist / dt;
           target.vy = (target.y - target.prevY) / dt;
+          const instSpeed = Math.hypot(target.x - target.prevX, target.y - target.prevY) / dt;
           target.speed = instSpeed;
           target.smoothSpeed = target.smoothSpeed * 0.8 + instSpeed * 0.2;
           target.visible = true;
           target.pointerType = "webcam";
           target.lastSeenMs = now;
 
-          if (pinchRatio < 0.50) {
-            target.pinching = true;
-            target.pinchHoldMs = now;
-          } else if (pinchRatio > 0.66 && now - target.pinchHoldMs > 220) {
-            target.pinching = false;
-          }
+          if (pinchRatio < 0.50) { target.pinching = true; target.pinchHoldMs = now; }
+          else if (pinchRatio > 0.66 && now - target.pinchHoldMs > 220) { target.pinching = false; }
         }
       }
     }
 
     /*************************************************************************
-     * 7. CRICKET FIGHTER ENTITY
+     * 8. CRICKET FIGHTER ENTITY (WITH SECRET SNACK BUFFS!)
      *************************************************************************/
     class CricketFighter {
-      constructor(data, side) {
+      constructor(data, side, snackId = "none") {
         this.data = data;
         this.side = side;
+        this.snackId = snackId;
         this.resetForRound();
       }
 
       resetForRound() {
         this.x = this.side === "p1" ? BOX.x + 190 : BOX.x + BOX.w - 190;
         this.y = BOX.floorY;
-        this.vx = 0;
         this.facing = this.side === "p1" ? 1 : -1;
         this.walkCycle = 0;
         this.jawOpen = 0;
@@ -2275,29 +2170,31 @@
         this.surrender = false;
 
         this.calmBonus = 0;
-        this.spirit = 20;
-        this.morale = 80 + this.data.hidden.bravery * 0.25;
-        this.stamina = 70 + this.data.hidden.stamina * 0.35;
+        this.spirit = this.snackId === "chili" ? 32 : 20;
+        this.morale = 80 + this.data.hidden.bravery * 0.25 + (this.snackId === "honey" ? 14 : 0);
+        this.stamina = 70 + this.data.hidden.stamina * 0.35 + (this.snackId === "leaf" ? 26 : 0);
         this.actionTimer = 0.5;
         this.chirpCooldown = 0;
         this.teaseCueCooldown = 0;
+        this.speechText = "";
+        this.speechTimer = 0;
+        this.specialUsed = false;
       }
 
-      isOpenJaw() {
-        return this.spirit >= 75;
+      say(text, duration = 1.6) {
+        this.speechText = text;
+        this.speechTimer = duration;
       }
+
+      isOpenJaw() { return this.spirit >= 75; }
 
       getTeaseZone() {
-        return {
-          x: this.x + this.facing * 52,
-          y: this.y - 24,
-          r: 88
-        };
+        return { x: this.x + this.facing * 52, y: this.y - 24, r: 88 };
       }
     }
 
     /*************************************************************************
-     * 8. CORE GAME ENGINE STATE MACHINE
+     * 9. CORE GAME ENGINE + PARTICLES + DANMAKU + SPECIAL CUT-INS + EVENTS
      *************************************************************************/
     const input = new InputController(canvas, document.getElementById("webcamVideo"));
 
@@ -2307,6 +2204,25 @@
       round: 1,
       wins: { p1: 0, p2: 0 },
       fouls: { p1: 0, p2: 0 },
+
+      // New Fun Deluxe states
+      themeMode: "random", // "random" or theme id
+      activeTheme: ARENA_THEMES[0],
+      selectedSnack: "none",
+      snacks: { p1: "none", p2: "none" },
+      ambientParticles: [],
+      particles: [],
+      danmaku: [],
+      fly: null, // { x, y, vx, vy, life }
+      eventTriggeredThisRound: false,
+      lightningFlash: 0,
+      cameraFlash: 0,
+      thunderTimer: 6,
+      hitstopTimer: 0,
+      specialCutin: null, // { fighter, title, color, timer, maxTimer }
+      cheerCooldown: 0,
+      gongCooldown: 0,
+      fortuneSlip: FORTUNE_SLIPS[0],
 
       draftStep: "p1",
       inspectedId: CRICKET_ROSTER[0].id,
@@ -2338,6 +2254,58 @@
       roundWinner: null,
       roundWinReason: "",
 
+      pickThemeForMatch() {
+        if (this.themeMode === "random") {
+          this.activeTheme = ARENA_THEMES[Math.floor(Math.random() * ARENA_THEMES.length)];
+        } else {
+          this.activeTheme = ARENA_THEMES.find(t => t.id === this.themeMode) || ARENA_THEMES[0];
+        }
+        this.seedAmbientParticles();
+      },
+
+      seedAmbientParticles() {
+        this.ambientParticles = [];
+        const tid = this.activeTheme.id;
+        const count = tid === "rain" ? 42 : tid === "ice" ? 26 : 18;
+        for (let i = 0; i < count; i++) {
+          this.ambientParticles.push({
+            x: Math.random() * VW,
+            y: Math.random() * VH,
+            size: tid === "rain" ? 14 : (2 + Math.random() * 4),
+            speed: tid === "rain" ? (460 + Math.random() * 220) : (18 + Math.random() * 34),
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      },
+
+      spawnBurst(x, y, color = "#fde047", count = 14, speed = 220, shape = "star") {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = speed * (0.45 + Math.random() * 0.8);
+          this.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 45,
+            size: 3 + Math.random() * 5,
+            color,
+            life: 0.5 + Math.random() * 0.45,
+            maxLife: 0.95,
+            shape,
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      },
+
+      spawnDanmaku(text, color = "#ffffff") {
+        this.danmaku.push({
+          text,
+          x: VW + 40,
+          y: 92 + Math.random() * 92,
+          speed: 140 + Math.random() * 90,
+          color
+        });
+      },
+
       setPhase(next) {
         this.phase = next;
         this.phaseTimer = 0;
@@ -2346,40 +2314,67 @@
           document.getElementById(id).classList.add("hidden");
         });
         const actionBtn = document.getElementById("btnPhaseAction");
+        const cheerBtn = document.getElementById("btnCheer");
+        const gongBtn = document.getElementById("btnGong");
         actionBtn.classList.add("hidden");
+        cheerBtn.classList.add("hidden");
+        gongBtn.classList.add("hidden");
 
         switch (next) {
           case "MENU":
             document.getElementById("overlayMenu").classList.remove("hidden");
-            setStatusUI("待命中", "請選擇「滑鼠／iPad 觸控」或「視訊體感」開始遊戲！");
+            setStatusUI("待命中", "請選擇「滑鼠／iPad 觸控」或「視訊體感」開始歡樂加料版！");
             break;
 
           case "SELECT":
             this.draftStep = "p1";
             this.picks = { p1: null, p2: null };
+            this.snacks = { p1: "none", p2: "none" };
+            this.selectedSnack = "none";
             this.round = 1;
             this.wins = { p1: 0, p2: 0 };
             this.fouls = { p1: 0, p2: 0 };
             this.lastSnapshotCanvas = null;
+            this.danmaku = [];
+            this.fly = null;
+            this.pickThemeForMatch();
+            renderSnackBar();
             renderDraftUI();
             document.getElementById("overlaySelect").classList.remove("hidden");
-            setStatusUI("相蟲選秀", "左側上下滑動看 20 隻漫畫選手，無戰力純憑眼力！");
+            setStatusUI(
+              `相蟲選秀・${this.activeTheme.icon}${this.activeTheme.name}`,
+              this.activeTheme.desc
+            );
             break;
 
           case "WEIGH_IN":
-            this.c1 = new CricketFighter(this.picks.p1, "p1");
-            this.c2 = new CricketFighter(this.picks.p2, "p2");
+            this.c1 = new CricketFighter(this.picks.p1, "p1", this.snacks.p1);
+            this.c2 = new CricketFighter(this.picks.p2, "p2", this.snacks.p2);
             this.weighTilt = 0;
             this.gateY = 0;
-            setStatusUI("盲秤過磅", `【${this.picks.p1.name.split("・")[0]}】vs【${this.picks.p2.name.split("・")[0]}】量級檢核中！`);
+            this.thunderTimer = 4 + Math.random() * 5;
+            if (this.picks.p1.visual.archetype === this.picks.p2.visual.archetype) {
+              setTimeout(() => {
+                if (this.phase === "WEIGH_IN") {
+                  showToast(`🎭 同門對決！【${ARCHETYPE_LABELS[this.picks.p1.visual.archetype]}】雙雄狹路相逢！`);
+                }
+              }, 350);
+            }
+            setStatusUI(
+              `${this.activeTheme.icon} 盲秤過磅`,
+              `【${this.picks.p1.name.split("・")[0]}】vs【${this.picks.p2.name.split("・")[0]}】(${this.activeTheme.name})`
+            );
             break;
 
           case "WALK":
             this.c1.resetForRound();
             this.c2.resetForRound();
+            this.c1.say(WALK_BUBBLES[Math.floor(Math.random() * WALK_BUBBLES.length)], 2.2);
             this.gateY = 0;
             actionBtn.classList.remove("hidden");
-            actionBtn.textContent = "略過 → 逗弄開牙";
+            actionBtn.textContent = "略過 → 逗弄";
+            cheerBtn.classList.remove("hidden");
+            gongBtn.classList.remove("hidden");
             setStatusUI(`第 ${this.round} 回・溜蟀`, "慢慢左右滑動／移手，帶愛蟲沉著散步！");
             break;
 
@@ -2390,11 +2385,11 @@
             this.teaseReadyTimer = 0;
             actionBtn.classList.remove("hidden");
             actionBtn.textContent = "好了 → 抽閘！";
+            cheerBtn.classList.remove("hidden");
+            gongBtn.classList.remove("hidden");
             setStatusUI(
-              `第 ${this.round} 回・逗弄開牙`,
-              input.useWebcam
-                ? "🌿 把草尖移進「發光綠圈」，保持綠色力道慢慢左右輕刷！"
-                : "🌿 滑鼠／單指移進「發光綠圈」，保持綠色力道慢慢左右輕刷！"
+              `第 ${this.round} 回・輕刷開牙`,
+              "🌿 移進發光綠圈慢慢左右刷觸鬚！（有吃朝天椒會更快氣爆喔）"
             );
             break;
 
@@ -2407,60 +2402,149 @@
             this.gateLastTickStep = 0;
             actionBtn.classList.remove("hidden");
             actionBtn.textContent = "⬆️ 一鍵抽閘";
-            setStatusUI(
-              "抽閘開打！",
-              input.useWebcam
-                ? "⬆️ 手移進中央發光框，往上舉起一小段即自動滑開！"
-                : "⬆️ 按住中央發光隔板區往上拉一小段（或點右側一鍵抽閘）！"
-            );
+            setStatusUI("抽閘開打！", "⬆️ 按住中央發光隔板區往上拉一小段（或點一鍵抽閘）！");
             break;
 
           case "FIGHT":
             this.foulGraceTimer = 2.0;
             this.foulPauseTimer = 0;
-            this.c1.actionTimer = 0.4;
-            this.c2.actionTimer = 0.4;
-            setStatusUI(`第 ${this.round} 回・激戰中`, "🙌 手放開離開紅框！交戰期間禁止干擾！");
+            this.eventTriggeredThisRound = false;
+            this.fly = null;
+            this.specialCutin = null;
+            this.c1.actionTimer = 0.45;
+            this.c2.actionTimer = 0.45;
+            cheerBtn.classList.remove("hidden");
+            gongBtn.classList.remove("hidden");
+            this.spawnDanmaku("開戰啦！咬牠！", "#fde047");
+            setStatusUI(`第 ${this.round} 回・激戰中`, "🙌 紅框禁手！但可猛按右下盒外「👏加油 / 🥁敲鑼」助威！");
             if (this.picks.p1.isFemale || this.picks.p2.isFemale) {
               this.triggerFemaleRomanceEgg();
             }
             break;
 
           case "ROUND_END":
+            gongBtn.classList.remove("hidden");
+            this.spawnBurst(this.roundWinner === "p1" ? this.c1.x : this.c2.x, BOX.floorY - 40, "#fde047", 24, 280, "confetti");
             setStatusUI(`第 ${this.round} 回結算`, this.roundWinReason);
             break;
 
           case "RESULT":
+            this.fortuneSlip = FORTUNE_SLIPS[Math.floor(Math.random() * FORTUNE_SLIPS.length)];
+            SaveStats.recordMatch(this.wins.p1 >= this.wins.p2);
             generateVictoryPoster();
             document.getElementById("overlayResult").classList.remove("hidden");
             SoundFX.playVictory();
-            setStatusUI("賽局結束", "戰報已出爐！可下載或於 iPad 長按圖片儲存！");
+            setStatusUI("賽局結束", "戰報、連勝紀錄與今日玄學籤已出爐！");
             break;
         }
       },
 
       addMangaSFX(text, x, y, color = "#e63946", size = 34) {
         this.effects.push({
-          text, x, y, color, size,
-          life: 1.0,
-          vy: -34,
-          rot: (Math.random() - 0.5) * 0.22
+          text, x, y, color, size, life: 1.0, vy: -34, rot: (Math.random() - 0.5) * 0.22
         });
+      },
+
+      triggerCheer() {
+        if (this.cheerCooldown > 0) return;
+        SoundFX.init();
+        SoundFX.playCheer();
+        this.cheerCooldown = 1.4;
+        const line = DANMAKU_LINES[Math.floor(Math.random() * DANMAKU_LINES.length)];
+        this.spawnDanmaku(`👏 ${line}`, "#fde047");
+        this.spawnBurst(BOX.x + 160, BOX.y + BOX.h - 20, "#fde047", 10, 190, "star");
+
+        if (this.c1 && (this.phase === "FIGHT" || this.phase === "TEASE")) {
+          this.c1.morale = Math.min(130, this.c1.morale + 3.5);
+          if (this.phase === "TEASE") this.c1.spirit = Math.min(100, this.c1.spirit + 4);
+          this.c1.say("謝啦！！", 0.9);
+        }
+      },
+
+      triggerGong() {
+        if (this.gongCooldown > 0) return;
+        SoundFX.init();
+        SoundFX.playGong();
+        this.gongCooldown = 2.0;
+        this.shakeTimer = 0.24;
+        this.spawnDanmaku("🥁 鏘——！！陣頭助威！", "#fb923c");
+        this.spawnBurst(BOX.midX, BOX.y + 30, "#fb923c", 22, 260, "confetti");
+        if (this.c1 && this.c2 && this.phase === "FIGHT") {
+          this.c1.morale = Math.min(130, this.c1.morale + 2.5);
+          this.c2.morale = Math.min(130, this.c2.morale + 2.5);
+          this.addMangaSFX("鏘——！！", BOX.midX, 270, "#fb923c", 44);
+        }
+      },
+
+      triggerMidFightEvent() {
+        this.eventTriggeredThisRound = true;
+        const roll = Math.random();
+        if (roll < 0.36) {
+          // 1. Buzzing Fly Distraction
+          SoundFX.playFlyBuzz();
+          this.fly = { x: BOX.x + 20, y: BOX.y + 70, vx: 210, vy: 50, life: 2.6 };
+          this.spawnDanmaku("嗡嗡嗡～蒼蠅亂入！", "#a3e635");
+          this.c1.say("啥物？", 1.1);
+          this.c2.say("飛去哪？", 1.1);
+          this.addMangaSFX("嗡嗡嗡～", BOX.midX, 285, "#65a30d", 30);
+        } else if (roll < 0.70) {
+          // 2. Grandpa Camera Flash!
+          SoundFX.playShutter();
+          this.cameraFlash = 1.0;
+          this.shakeTimer = 0.15;
+          this.spawnDanmaku("📸 阿公！不要開閃光燈啦！", "#f8fafc");
+          this.addMangaSFX("喀嚓！閃光燈！", BOX.midX, 265, "#facc15", 32);
+          if (this.c1.data.hidden.temper === "timid" && this.c1.snackId !== "tea") this.c1.morale -= 4;
+          if (this.c2.data.hidden.temper === "timid" && this.c2.snackId !== "tea") this.c2.morale -= 4;
+        } else {
+          // 3. Temple Gong Comeback Boost!
+          SoundFX.playGong();
+          this.shakeTimer = 0.28;
+          const underdog = this.c1.morale <= this.c2.morale ? this.c1 : this.c2;
+          underdog.morale += 16;
+          underdog.mood = "fired";
+          underdog.say("再戰三百回合！", 1.4);
+          this.spawnBurst(underdog.x, underdog.y - 30, "#fb923c", 18, 220, "star");
+          this.spawnDanmaku("🥁 場邊敲鑼！落後那隻爆氣啦！", "#fb923c");
+          this.addMangaSFX("鑼鼓逆轉助威！！", underdog.x, underdog.y - 80, "#ea580c", 30);
+        }
+      },
+
+      triggerSpecialMove(attacker, defender) {
+        attacker.specialUsed = true;
+        const spec = SPECIAL_MOVES[attacker.data.visual.archetype] || SPECIAL_MOVES.tank;
+        SoundFX.playSpecial();
+        this.specialCutin = {
+          fighter: attacker,
+          title: spec.title,
+          color: spec.color,
+          timer: 0.78,
+          maxTimer: 0.78
+        };
+        this.hitstopTimer = 0.78;
+        this.shakeTimer = 0.35;
+        this.spawnDanmaku(`⚡ ${attacker.data.name.split("・")[0]} 發動必殺！`, spec.color);
+        this.spawnBurst((attacker.x + defender.x) * 0.5, BOX.floorY - 40, spec.color, 26, 320, "star");
+
+        defender.morale -= 20;
+        const pushDir = attacker.side === "p1" ? 1 : -1;
+        defender.x = Math.max(BOX.x + 75, Math.min(BOX.x + BOX.w - 75, defender.x + pushDir * 68));
+        defender.mood = "scared";
+        this.addMangaSFX(spec.title, (attacker.x + defender.x) * 0.5, BOX.floorY - 76, spec.color, 38);
       },
 
       triggerFemaleRomanceEgg() {
         this.c1.mood = "romance";
         this.c2.mood = "romance";
         SoundFX.playRomance();
+        this.spawnBurst(BOX.midX, BOX.floorY - 50, "#f472b6", 26, 200, "confetti");
         setTimeout(() => {
           if (this.phase !== "FIGHT") return;
           SoundFX.playWhistle();
           this.addMangaSFX("❤ 居然是雌蟲！？流局！ ❤", VW * 0.5, 290, "#ec4899", 38);
-          showToast("💘 發現雌蟲！雙方現場戀愛，裁判判定流局！");
+          showToast("💘 發現雌蟲（尾部有產卵管）！雙方現場戀愛，裁判判定流局！");
           this.roundWinReason = "混入雌蟲現場戀愛！依規只限雄蟲參賽，本局無效流局！";
-          setTimeout(() => {
-            if (this.phase === "FIGHT") this.setPhase("SELECT");
-          }, 3000);
+          setTimeout(() => { if (this.phase === "FIGHT") this.setPhase("SELECT"); }, 3000);
         }, 900);
       },
 
@@ -2472,15 +2556,11 @@
         this.shakeTimer = 0.4;
 
         const snap = document.getElementById("foulSnapCanvas");
-        snap.width = 480;
-        snap.height = 270;
+        snap.width = 480; snap.height = 270;
         const sctx = snap.getContext("2d");
         if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
-          sctx.save();
-          sctx.translate(480, 0);
-          sctx.scale(-1, 1);
-          sctx.drawImage(input.video, 0, 0, 480, 270);
-          sctx.restore();
+          sctx.save(); sctx.translate(480, 0); sctx.scale(-1, 1);
+          sctx.drawImage(input.video, 0, 0, 480, 270); sctx.restore();
         } else {
           sctx.drawImage(canvas, 0, 0, 480, 270);
         }
@@ -2512,13 +2592,92 @@
       update(dt) {
         this.phaseTimer += dt;
         input.tickDecay(dt);
-        if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
+        if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+        if (this.lightningFlash > 0) this.lightningFlash = Math.max(0, this.lightningFlash - dt * 2.4);
+        if (this.cameraFlash > 0) this.cameraFlash = Math.max(0, this.cameraFlash - dt * 2.6);
+        if (this.cheerCooldown > 0) this.cheerCooldown = Math.max(0, this.cheerCooldown - dt);
+        if (this.gongCooldown > 0) this.gongCooldown = Math.max(0, this.gongCooldown - dt);
+
+        // Update cheer / gong cooldown button text smoothly
+        const cheerBtn = document.getElementById("btnCheer");
+        const gongBtn = document.getElementById("btnGong");
+        if (cheerBtn) cheerBtn.disabled = this.cheerCooldown > 0;
+        if (gongBtn) gongBtn.disabled = this.gongCooldown > 0;
+
+        // Rain theme periodic thunder flash
+        if (this.activeTheme.id === "rain" && ["WALK", "TEASE", "GATE_PULL", "FIGHT"].includes(this.phase)) {
+          this.thunderTimer -= dt;
+          if (this.thunderTimer <= 0) {
+            this.thunderTimer = 6 + Math.random() * 8;
+            this.lightningFlash = 0.85;
+            this.shakeTimer = 0.14;
+            SoundFX.playThunder();
+          }
+        }
+
+        // Update ambient weather particles
+        for (const p of this.ambientParticles) {
+          if (this.activeTheme.id === "rain") {
+            p.y += p.speed * dt;
+            p.x -= p.speed * 0.22 * dt;
+            if (p.y > VH + 20) { p.y = -20; p.x = Math.random() * (VW + 180); }
+          } else {
+            p.y -= p.speed * 0.45 * dt;
+            p.x += Math.sin(performance.now() * 0.002 + p.phase) * 18 * dt;
+            if (p.y < -15) { p.y = VH + 10; p.x = Math.random() * VW; }
+          }
+        }
+
+        // Update burst particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 320 * dt;
+          pt.rot += 5 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        // Update danmaku comments
+        for (let i = this.danmaku.length - 1; i >= 0; i--) {
+          const d = this.danmaku[i];
+          d.x -= d.speed * dt;
+          if (d.x < -340) this.danmaku.splice(i, 1);
+        }
+
+        // Update speech bubbles
+        [this.c1, this.c2].forEach(c => {
+          if (c && c.speechTimer > 0) c.speechTimer = Math.max(0, c.speechTimer - dt);
+        });
+
+        // Update manga SFX floaters
         for (let i = this.effects.length - 1; i >= 0; i--) {
           const ef = this.effects[i];
           ef.y += ef.vy * dt;
           ef.life -= dt * 0.85;
           if (ef.life <= 0) this.effects.splice(i, 1);
+        }
+
+        // Special Move Anime Cut-in Freeze Frame
+        if (this.specialCutin) {
+          this.specialCutin.timer -= dt;
+          if (this.specialCutin.timer <= 0) this.specialCutin = null;
+        }
+        if (this.hitstopTimer > 0) {
+          this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+          return;
+        }
+
+        // Update buzzing fly distraction
+        if (this.fly) {
+          this.fly.life -= dt;
+          this.fly.x += this.fly.vx * dt;
+          this.fly.y += Math.sin(performance.now() * 0.025) * 140 * dt;
+          if (this.fly.x > BOX.x + BOX.w - 30) this.fly.vx = -Math.abs(this.fly.vx);
+          if (this.fly.x < BOX.x + 30) this.fly.vx = Math.abs(this.fly.vx);
+          if (this.fly.life <= 0) this.fly = null;
         }
 
         if (this.phase === "WEIGH_IN") {
@@ -2561,10 +2720,10 @@
           const targetX = Math.max(minX, Math.min(maxX, hand.x));
           const dx = targetX - c.x;
 
-          if (hand.smoothSpeed > 1050) {
+          if (hand.smoothSpeed > 1050 && c.snackId !== "tea") {
             c.mood = "scared";
             c.calmBonus = Math.max(-5, c.calmBonus - dt * 4);
-            if (Math.random() < 0.04) this.addMangaSFX("慢點呀！", c.x, c.y - 52, "#38bdf8", 22);
+            if (Math.random() < 0.04) c.say("慢點呀！", 0.9);
           } else {
             c.mood = "calm";
             c.x += dx * Math.min(1, dt * 2.6);
@@ -2574,33 +2733,25 @@
             }
           }
         };
-
         updateWalker(this.c1, input.p1, false);
         updateWalker(this.c2, input.p2, !input.is2P);
-
-        if (this.phaseTimer >= 5.0) {
-          this.setPhase("TEASE");
-        }
+        if (this.phaseTimer >= 5.0) this.setPhase("TEASE");
       },
 
       updateTeasePhase(dt) {
-        const p1Active = input.p1.visible;
         const p1TargetX = Math.max(BOX.x + 25, Math.min(BOX.midX - 20, input.p1.x));
         const p1TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 30, input.p1.y));
-        this.grass1.update(p1TargetX, p1TargetY, p1Active, input.p1.pinching && input.p1.pointerType === "mouse", this.c1, dt);
+        this.grass1.update(p1TargetX, p1TargetY, input.p1.visible, input.p1.pinching && input.p1.pointerType === "mouse", this.c1, dt);
         this.applyGrassToCricket(this.grass1, this.c1, dt);
 
         if (input.is2P) {
-          const p2Active = input.p2.visible;
           const p2TargetX = Math.max(BOX.midX + 20, Math.min(BOX.x + BOX.w - 25, input.p2.x));
           const p2TargetY = Math.max(BOX.y + 30, Math.min(BOX.floorY + 30, input.p2.y));
-          this.grass2.update(p2TargetX, p2TargetY, p2Active, input.p2.pinching && input.p2.pointerType === "mouse", this.c2, dt);
+          this.grass2.update(p2TargetX, p2TargetY, input.p2.visible, input.p2.pinching && input.p2.pointerType === "mouse", this.c2, dt);
           this.applyGrassToCricket(this.grass2, this.c2, dt);
         } else {
           const aiZone = this.c2.getTeaseZone();
-          const aiX = aiZone.x + Math.sin(this.phaseTimer * 4.4) * 26;
-          const aiY = aiZone.y + Math.cos(this.phaseTimer * 3.2) * 14;
-          this.grass2.update(aiX, aiY, !this.c2.isOpenJaw(), true, this.c2, dt);
+          this.grass2.update(aiZone.x + Math.sin(this.phaseTimer * 4.4) * 26, aiZone.y + Math.cos(this.phaseTimer * 3.2) * 14, !this.c2.isOpenJaw(), true, this.c2, dt);
           this.applyGrassToCricket(this.grass2, this.c2, dt);
         }
 
@@ -2623,16 +2774,9 @@
         const humanReady = input.is2P ? (this.c1.isOpenJaw() && this.c2.isOpenJaw()) : this.c1.isOpenJaw();
         if (humanReady && this.c2.isOpenJaw()) {
           this.teaseReadyTimer += dt;
-          if (this.teaseReadyTimer >= 1.55) {
-            this.setPhase("GATE_PULL");
-            return;
-          }
+          if (this.teaseReadyTimer >= 1.55) { this.setPhase("GATE_PULL"); return; }
         }
-
-        const duration = this.round === 1 ? 18.0 : 13.0;
-        if (this.phaseTimer >= duration) {
-          this.setPhase("GATE_PULL");
-        }
+        if (this.phaseTimer >= (this.round === 1 ? 18.0 : 13.0)) this.setPhase("GATE_PULL");
       },
 
       applyGrassToCricket(grass, c, dt) {
@@ -2640,9 +2784,7 @@
         if (!grass.active) return;
 
         const zone = c.getTeaseZone();
-        const dist = Math.hypot(grass.tipX - zone.x, grass.tipY - zone.y);
-
-        if (dist < zone.r) {
+        if (Math.hypot(grass.tipX - zone.x, grass.tipY - zone.y) < zone.r) {
           grass.inZone = true;
           const temper = c.data.hidden.temper;
           const spd = grass.smoothSpeed;
@@ -2652,11 +2794,10 @@
             if (grass.overSpeedSec >= 0.24 && grass.penaltyCooldown <= 0) {
               grass.triggerBounce();
               SoundFX.playJawSnap();
-              if (temper === "fierce") {
+              if (temper === "fierce" || c.snackId === "chili") {
                 grass.bittenTimer = 0.65;
                 this.addMangaSFX("太猛！咬草啦！", zone.x, zone.y - 42, "#f97316", 23);
-                c.stamina = Math.max(45, c.stamina - 3);
-              } else if (temper === "timid") {
+              } else if (temper === "timid" && c.snackId !== "tea") {
                 c.spirit = Math.max(15, c.spirit - 8);
                 c.mood = "scared";
                 this.addMangaSFX("嚇到啦！慢點刷", zone.x, zone.y - 42, "#38bdf8", 23);
@@ -2666,23 +2807,27 @@
             }
           } else {
             grass.overSpeedSec = Math.max(0, grass.overSpeedSec - dt * 2.5);
-
             if (spd >= 22 && spd <= 840) {
               if (c.mood === "scared") c.mood = "calm";
               SoundFX.playGrassRustle(Math.min(1, spd / 360));
+              if (Math.random() < 0.28) {
+                this.spawnBurst(zone.x + (Math.random() - 0.5) * 30, zone.y + (Math.random() - 0.5) * 20, "#fde047", 1, 90, "star");
+              }
 
+              const snackBonus = c.snackId === "chili" ? 1.32 : (this.activeTheme.id === "nightmarket" ? 1.12 : 1.0);
               const rhythmBonus = (spd >= 45 && spd <= 480) ? 1.25 : 0.85;
               const baseRate = temper === "slow" ? 21 : temper === "timid" ? 24 : 28;
               const prevSpirit = c.spirit;
               const prevOpen = c.isOpenJaw();
 
-              c.spirit = Math.min(100, c.spirit + baseRate * rhythmBonus * dt);
+              c.spirit = Math.min(100, c.spirit + baseRate * rhythmBonus * snackBonus * dt);
 
               if (prevSpirit < 45 && c.spirit >= 45 && c.teaseCueCooldown <= 0) {
                 c.teaseCueCooldown = 1.2;
                 this.addMangaSFX("💢 氣起來了！繼續輕刷！", c.x, c.y - 68, "#f59e0b", 23);
               } else if (!prevOpen && c.isOpenJaw()) {
                 SoundFX.playChirp(c.data.hidden.pitch, 4);
+                this.spawnBurst(c.x, c.y - 30, "#ef4444", 16, 220, "star");
                 this.addMangaSFX("🔥 開牙成功！！", c.x, c.y - 80, "#dc2626", 36);
               }
             } else if (spd < 22 && !c.isOpenJaw()) {
@@ -2700,16 +2845,11 @@
           if (this.gateY <= -285) {
             const smooth = this.gateWobble < 120;
             SoundFX.playGatePull(smooth);
-            if (smooth) {
-              this.addMangaSFX("俐落開閘！！", BOX.midX, 240, "#2a9d8f", 42);
-            } else {
+            this.addMangaSFX(smooth ? "俐落開閘！！" : "匡噹開閘！！", BOX.midX, 240, smooth ? "#2a9d8f" : "#f97316", 40);
+            if (!smooth) {
               this.shakeTimer = 0.3;
-              this.addMangaSFX("匡噹開閘！！", BOX.midX, 240, "#f97316", 38);
               [this.c1, this.c2].forEach(c => {
-                if (c.data.hidden.temper === "timid") {
-                  c.morale -= 10;
-                  c.mood = "scared";
-                }
+                if (c.data.hidden.temper === "timid" && c.snackId !== "tea") { c.morale -= 10; c.mood = "scared"; }
               });
             }
             this.setPhase("FIGHT");
@@ -2718,65 +2858,36 @@
         }
 
         const handsToCheck = input.is2P ? [input.p1, input.p2] : [input.p1];
-
         if (!this.gateGrabbed) {
           for (const hand of handsToCheck) {
             const inCorridor = Math.abs(hand.x - BOX.midX) < 130 && hand.y >= BOX.y - 80 && hand.y <= BOX.y + BOX.h + 25;
-            const canEngage = input.useWebcam ? (hand.visible && inCorridor) : (hand.pinching && inCorridor);
-            if (canEngage) {
-              this.gateGrabbed = true;
-              this.gateGrabHand = hand;
-              this.gateGrabStartY = hand.y;
-              this.gateGrabStartX = hand.x;
+            if (input.useWebcam ? (hand.visible && inCorridor) : (hand.pinching && inCorridor)) {
+              this.gateGrabbed = true; this.gateGrabHand = hand;
+              this.gateGrabStartY = hand.y; this.gateGrabStartX = hand.x;
               this.gateStartOffsetY = this.gateY;
-              SoundFX.playGateTick();
-              break;
+              SoundFX.playGateTick(); break;
             }
           }
         }
 
         if (this.gateGrabbed && this.gateGrabHand) {
           const h = this.gateGrabHand;
-          const stillHolding = input.useWebcam
-            ? (h.visible && Math.abs(h.x - BOX.midX) < 230)
-            : h.pinching;
-
-          if (!stillHolding) {
-            this.gateGrabbed = false;
-            this.gateGrabHand = null;
-          } else {
-            if (h.y > this.gateGrabStartY) {
-              this.gateGrabStartY = h.y;
-              this.gateStartOffsetY = this.gateY;
-            }
-
-            const rawLift = Math.max(0, this.gateGrabStartY - h.y) * 1.95;
-            const targetGateY = Math.max(-260, this.gateStartOffsetY - rawLift);
-
+          const stillHolding = input.useWebcam ? (h.visible && Math.abs(h.x - BOX.midX) < 230) : h.pinching;
+          if (!stillHolding) { this.gateGrabbed = false; this.gateGrabHand = null; }
+          else {
+            if (h.y > this.gateGrabStartY) { this.gateGrabStartY = h.y; this.gateStartOffsetY = this.gateY; }
+            const targetGateY = Math.max(-260, this.gateStartOffsetY - Math.max(0, this.gateGrabStartY - h.y) * 1.95);
             if (targetGateY < this.gateY) {
               this.gateY += (targetGateY - this.gateY) * Math.min(1, dt * 16);
               const step = Math.floor(Math.abs(this.gateY) / 45);
-              if (step > this.gateLastTickStep) {
-                this.gateLastTickStep = step;
-                SoundFX.playGateTick();
-              }
+              if (step > this.gateLastTickStep) { this.gateLastTickStep = step; SoundFX.playGateTick(); }
             }
-
-            if (h.vy < -340 && this.gateY < -35) {
-              this.gateY -= 260 * dt;
-            }
-
+            if (h.vy < -340 && this.gateY < -35) this.gateY -= 260 * dt;
             this.gateWobble = Math.max(this.gateWobble, Math.abs(h.x - this.gateGrabStartX));
-
-            if (this.gateY <= -118) {
-              this.gateAutoCompleting = true;
-              SoundFX.playGatePull(true);
-            }
+            if (this.gateY <= -118) { this.gateAutoCompleting = true; SoundFX.playGatePull(true); }
           }
-        } else {
-          if (this.gateY < 0 && this.gateY > -118) {
-            this.gateY = Math.min(0, this.gateY + 25 * dt);
-          }
+        } else if (this.gateY < 0 && this.gateY > -118) {
+          this.gateY = Math.min(0, this.gateY + 25 * dt);
         }
       },
 
@@ -2786,96 +2897,95 @@
           this.c2.walkCycle += dt * 3;
           return;
         }
-
-        if (this.foulPauseTimer > 0) {
-          this.foulPauseTimer -= dt;
-          return;
-        }
+        if (this.foulPauseTimer > 0) { this.foulPauseTimer -= dt; return; }
 
         if (this.foulGraceTimer > 0) {
           this.foulGraceTimer -= dt;
         } else {
           const inRedBox = (hand) => {
-            const activeCheck = input.useWebcam
-              ? hand.visible
-              : (hand.visible && (hand.pinching || hand.smoothSpeed > 560));
-            return activeCheck &&
-              hand.x > BOX.x + 22 && hand.x < BOX.x + BOX.w - 22 &&
-              hand.y > BOX.y + 22 && hand.y < BOX.y + BOX.h - 22;
+            const activeCheck = input.useWebcam ? hand.visible : (hand.visible && (hand.pinching || hand.smoothSpeed > 560));
+            return activeCheck && hand.x > BOX.x + 22 && hand.x < BOX.x + BOX.w - 22 && hand.y > BOX.y + 22 && hand.y < BOX.y + BOX.h - 22;
           };
-          if (inRedBox(input.p1)) {
-            this.triggerFoul("p1");
-            return;
-          }
-          if (input.is2P && inRedBox(input.p2)) {
-            this.triggerFoul("p2");
-            return;
-          }
+          if (inRedBox(input.p1)) { this.triggerFoul("p1"); return; }
+          if (input.is2P && inRedBox(input.p2)) { this.triggerFoul("p2"); return; }
         }
 
-        const c1 = this.c1;
-        const c2 = this.c2;
-        const dist = c2.x - c1.x;
+        // Pause fighting briefly while staring at a buzzing fly!
+        if (this.fly && this.fly.life > 1.3) {
+          this.c1.walkCycle += dt * 3;
+          this.c2.walkCycle += dt * 3;
+          return;
+        }
 
-        c1.facing = 1;
-        c2.facing = -1;
-        c1.walkCycle += dt * 11;
-        c2.walkCycle += dt * 11;
+        const c1 = this.c1, c2 = this.c2;
+        c1.facing = 1; c2.facing = -1;
+        c1.walkCycle += dt * 11; c2.walkCycle += dt * 11;
 
-        if (dist > 118) {
-          const s1 = 90 + c1.data.hidden.speed * 1.1 + (c1.isOpenJaw() ? 35 : 0);
-          const s2 = 90 + c2.data.hidden.speed * 1.1 + (c2.isOpenJaw() ? 35 : 0);
-          c1.x += s1 * dt;
-          c2.x -= s2 * dt;
+        if (c2.x - c1.x > 118) {
+          const themeSpd = this.activeTheme.id === "ice" ? 1.18 : 1.0;
+          c1.x += (92 + c1.data.hidden.speed * 1.1 + (c1.isOpenJaw() ? 35 : 0)) * themeSpd * dt;
+          c2.x -= (92 + c2.data.hidden.speed * 1.1 + (c2.isOpenJaw() ? 35 : 0)) * themeSpd * dt;
           c1.mood = c1.isOpenJaw() ? "fired" : "calm";
           c2.mood = c2.isOpenJaw() ? "fired" : "calm";
         } else {
+          // Random mid-fight fun event around 3.2s into engagement!
+          if (!this.eventTriggeredThisRound && this.phaseTimer >= 3.2 && Math.random() < 0.72) {
+            this.triggerMidFightEvent();
+            return;
+          }
+
           c1.actionTimer -= dt;
           if (c1.actionTimer <= 0) {
-            c1.actionTimer = 0.58 + Math.random() * 0.35;
+            c1.actionTimer = (this.activeTheme.id === "ice" ? 0.48 : 0.58) + Math.random() * 0.34;
 
-            const atk1 = (c1.data.hidden.power * 0.6 + c1.spirit * 0.35 + c1.calmBonus) * (0.82 + Math.random() * 0.36);
-            const atk2 = (c2.data.hidden.power * 0.6 + c2.spirit * 0.35 + c2.calmBonus) * (0.82 + Math.random() * 0.36);
-            const chirp1 = c1.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
-            const chirp2 = c2.data.hidden.chirpPower * (0.8 + Math.random() * 0.4);
+            // Spicy chili hiccup easter egg!
+            if (c1.snackId === "chili" && Math.random() < 0.14) {
+              c1.say("嗝！好辣！", 1.1);
+              this.spawnBurst(c1.x + 25, c1.y - 18, "#f97316", 8, 120, "star");
+            } else if (c2.snackId === "chili" && Math.random() < 0.14) {
+              c2.say("嗝！好辣！", 1.1);
+              this.spawnBurst(c2.x - 25, c2.y - 18, "#f97316", 8, 120, "star");
+            }
 
-            const midX = (c1.x + c2.x) * 0.5;
-            this.shakeTimer = 0.16;
-
-            if (Math.random() < 0.36) {
-              if (chirp1 >= chirp2) {
-                SoundFX.playChirp(c1.data.hidden.pitch, 4);
-                c1.wingBuzz = 1;
-                c2.morale -= 14 + (chirp1 - chirp2) * 0.25;
-                c2.x = Math.min(BOX.x + BOX.w - 80, c2.x + 38);
-                c2.mood = "scared";
-                this.addMangaSFX("嘶——！氣勢壓制！", c1.x, c1.y - 76, "#f59e0b", 28);
-              } else {
-                SoundFX.playChirp(c2.data.hidden.pitch, 4);
-                c2.wingBuzz = 1;
-                c1.morale -= 14 + (chirp2 - chirp1) * 0.25;
-                c1.x = Math.max(BOX.x + 80, c1.x - 38);
-                c1.mood = "scared";
-                this.addMangaSFX("嘶——！氣勢壓制！", c2.x, c2.y - 76, "#f59e0b", 28);
-              }
+            // Dramatic Special Move Cut-in once per fighter when morale drops low or lucky crit!
+            if (!c1.specialUsed && (c1.morale < 62 || Math.random() < 0.14)) {
+              this.triggerSpecialMove(c1, c2);
+            } else if (!c2.specialUsed && (c2.morale < 62 || Math.random() < 0.14)) {
+              this.triggerSpecialMove(c2, c1);
             } else {
-              const heavy = Math.abs(atk1 - atk2) > 16;
-              SoundFX.playClash(heavy);
-              c1.jawOpen = 1;
-              c2.jawOpen = 1;
-              c1.stamina -= 7;
-              c2.stamina -= 7;
+              const atk1 = (c1.data.hidden.power * 0.6 + c1.spirit * 0.35 + c1.calmBonus + (c1.snackId === "chili" ? 6 : 0)) * (0.82 + Math.random() * 0.36);
+              const atk2 = (c2.data.hidden.power * 0.6 + c2.spirit * 0.35 + c2.calmBonus + (c2.snackId === "chili" ? 6 : 0)) * (0.82 + Math.random() * 0.36);
+              const chirp1 = (c1.data.hidden.chirpPower + (c1.snackId === "honey" ? 12 : 0)) * (0.8 + Math.random() * 0.4);
+              const chirp2 = (c2.data.hidden.chirpPower + (c2.snackId === "honey" ? 12 : 0)) * (0.8 + Math.random() * 0.4);
 
-              if (atk1 >= atk2) {
-                c2.morale -= 16 + (atk1 - atk2) * 0.32;
-                c2.x = Math.min(BOX.x + BOX.w - 75, c2.x + 56);
-                c1.x = Math.min(BOX.midX + 120, c1.x + 16);
-                this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+              const midX = (c1.x + c2.x) * 0.5;
+              this.shakeTimer = 0.16;
+
+              if (Math.random() < 0.36) {
+                if (chirp1 >= chirp2) {
+                  SoundFX.playChirp(c1.data.hidden.pitch, 4); c1.wingBuzz = 1;
+                  c2.morale -= 14 + (chirp1 - chirp2) * 0.25; c2.x = Math.min(BOX.x + BOX.w - 80, c2.x + 38); c2.mood = "scared";
+                  this.addMangaSFX("嘶——！氣勢壓制！", c1.x, c1.y - 76, "#f59e0b", 28);
+                } else {
+                  SoundFX.playChirp(c2.data.hidden.pitch, 4); c2.wingBuzz = 1;
+                  c1.morale -= 14 + (chirp2 - chirp1) * 0.25; c1.x = Math.max(BOX.x + 80, c1.x - 38); c1.mood = "scared";
+                  this.addMangaSFX("嘶——！氣勢壓制！", c2.x, c2.y - 76, "#f59e0b", 28);
+                }
               } else {
-                c1.morale -= 16 + (atk2 - atk1) * 0.32;
-                c1.x = Math.max(BOX.x + 75, c1.x - 56);
-                c2.x = Math.max(BOX.midX - 120, c2.x - 16);
-                this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+                const heavy = Math.abs(atk1 - atk2) > 16;
+                SoundFX.playClash(heavy);
+                c1.jawOpen = 1; c2.jawOpen = 1;
+                const stamCost = this.activeTheme.id === "meadow" ? 5 : 7;
+                c1.stamina -= stamCost; c2.stamina -= stamCost;
+                this.spawnBurst(midX, BOX.floorY - 12, heavy ? "#ef4444" : "#fde047", heavy ? 14 : 7, heavy ? 240 : 150, "star");
+
+                if (atk1 >= atk2) {
+                  c2.morale -= 16 + (atk1 - atk2) * 0.32; c2.x = Math.min(BOX.x + BOX.w - 75, c2.x + 56); c1.x = Math.min(BOX.midX + 120, c1.x + 16);
+                  this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+                } else {
+                  c1.morale -= 16 + (atk2 - atk1) * 0.32; c1.x = Math.max(BOX.x + 75, c1.x - 56); c2.x = Math.max(BOX.midX - 120, c2.x - 16);
+                  this.addMangaSFX(heavy ? "爆牙重撞！！" : "喀嚓！！", midX, BOX.floorY - 68, "#e63946", heavy ? 36 : 28);
+                }
               }
             }
 
@@ -2896,15 +3006,10 @@
         this.roundWinner = winner;
         const winName = winner === "p1" ? this.picks.p1.name.split("・")[0] : this.picks.p2.name.split("・")[0];
         this.roundWinReason = `【${winName}】拿下第 ${this.round} 回合！${reason}`;
-
         const winC = winner === "p1" ? this.c1 : this.c2;
         const loseC = winner === "p1" ? this.c2 : this.c1;
-        winC.mood = "victory";
-        winC.wingBuzz = 1;
-        loseC.mood = "scared";
-        loseC.surrender = true;
-        loseC.facing = winner === "p1" ? 1 : -1;
-
+        winC.mood = "victory"; winC.wingBuzz = 1; winC.say("贏啦！", 2.0);
+        loseC.mood = "scared"; loseC.surrender = true; loseC.facing = winner === "p1" ? 1 : -1;
         SoundFX.playChirp(winC.data.hidden.pitch, 5);
         this.addMangaSFX(`第 ${this.round} 回勝出！！`, winC.x, winC.y - 82, "#2a9d8f", 38);
         this.setPhase("ROUND_END");
@@ -2912,7 +3017,6 @@
 
       render() {
         ctx.save();
-        // Crisp Retina DPR transform
         ctx.setTransform(canvasDPR, 0, 0, canvasDPR, 0, 0);
 
         if (this.shakeTimer > 0) {
@@ -2921,164 +3025,248 @@
         }
 
         this.drawBackground();
-
-        if (this.phase !== "MENU" && this.phase !== "SELECT") {
-          this.drawTopScoreboard();
-        }
-
-        if (this.phase === "WEIGH_IN") {
-          this.drawWeighInScene();
-        } else if (this.phase !== "MENU" && this.phase !== "SELECT") {
-          this.drawAcrylicArena();
-        }
+        if (this.phase !== "MENU" && this.phase !== "SELECT") this.drawTopScoreboard();
+        if (this.phase === "WEIGH_IN") this.drawWeighInScene();
+        else if (this.phase !== "MENU" && this.phase !== "SELECT") this.drawAcrylicArena();
 
         if (["WALK", "TEASE", "GATE_PULL", "FIGHT"].includes(this.phase)) {
           this.drawHandIndicator(input.p1, "#e63946", "P1");
           if (input.is2P) this.drawHandIndicator(input.p2, "#2a9d8f", "P2");
         }
 
+        // Particles (confetti / impact stars / pollen)
+        for (const pt of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / 0.5));
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = "#171717";
+          ctx.lineWidth = 1.4;
+          if (pt.shape === "confetti") {
+            ctx.fillRect(-pt.size, -pt.size * 0.5, pt.size * 2, pt.size);
+            ctx.strokeRect(-pt.size, -pt.size * 0.5, pt.size * 2, pt.size);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(0, -pt.size * 1.4); ctx.lineTo(pt.size * 0.45, -pt.size * 0.45);
+            ctx.lineTo(pt.size * 1.4, 0); ctx.lineTo(pt.size * 0.45, pt.size * 0.45);
+            ctx.lineTo(0, pt.size * 1.4); ctx.lineTo(-pt.size * 0.45, pt.size * 0.45);
+            ctx.lineTo(-pt.size * 1.4, 0); ctx.lineTo(-pt.size * 0.45, -pt.size * 0.45);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Floating Spectator Danmaku comments
+        for (const d of this.danmaku) {
+          ctx.save();
+          ctx.font = "900 20px 'Noto Sans TC'";
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#171717";
+          ctx.strokeText(d.text, d.x, d.y);
+          ctx.fillStyle = d.color;
+          ctx.fillText(d.text, d.x, d.y);
+          ctx.restore();
+        }
+
+        // Manga floating SFX
         for (const ef of this.effects) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, Math.min(1, ef.life * 1.4));
-          ctx.translate(ef.x, ef.y);
-          ctx.rotate(ef.rot);
+          ctx.translate(ef.x, ef.y); ctx.rotate(ef.rot);
           ctx.font = `900 ${ef.size}px 'Noto Sans TC'`;
           ctx.textAlign = "center";
-          ctx.lineWidth = 7;
-          ctx.strokeStyle = "#171717";
-          ctx.strokeText(ef.text, 0, 0);
-          ctx.fillStyle = ef.color;
-          ctx.fillText(ef.text, 0, 0);
+          ctx.lineWidth = 7; ctx.strokeStyle = "#171717"; ctx.strokeText(ef.text, 0, 0);
+          ctx.fillStyle = ef.color; ctx.fillText(ef.text, 0, 0);
           ctx.restore();
+        }
+
+        // Dramatic Special Move Manga Cut-in Overlay!
+        if (this.specialCutin) {
+          this.drawSpecialCutin(this.specialCutin);
+        }
+
+        // Weather lightning / Grandpa camera flash
+        if (this.lightningFlash > 0) {
+          ctx.fillStyle = `rgba(224, 242, 254, ${this.lightningFlash * 0.45})`;
+          ctx.fillRect(0, 0, VW, VH);
+        }
+        if (this.cameraFlash > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${this.cameraFlash * 0.78})`;
+          ctx.fillRect(0, 0, VW, VH);
         }
 
         ctx.restore();
       },
 
+      drawSpecialCutin(sc) {
+        ctx.save();
+        ctx.fillStyle = "rgba(17, 17, 17, 0.58)";
+        ctx.fillRect(0, 0, VW, VH);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, 175); ctx.lineTo(VW, 120);
+        ctx.lineTo(VW, 400); ctx.lineTo(0, 455);
+        ctx.closePath();
+        ctx.fillStyle = sc.color;
+        ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = "#171717"; ctx.stroke();
+        ctx.clip();
+
+        // Speed lines inside cut-in ribbon
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 5;
+        const shift = (performance.now() * 1.4) % 90;
+        for (let sx = -100; sx < VW + 120; sx += 90) {
+          ctx.beginPath(); ctx.moveTo(sx + shift, 120); ctx.lineTo(sx - 180 + shift, 460); ctx.stroke();
+        }
+
+        // Zoomed attacking cricket portrait
+        const dir = sc.fighter.side === "p1" ? 1 : -1;
+        drawComicCricket(ctx, sc.fighter.data, {
+          x: dir === 1 ? 260 : VW - 260, y: 318, facing: dir, scale: 2.35,
+          mood: "fired", jawOpen: 1, wingBuzz: 1, walkCycle: performance.now() * 0.02
+        });
+
+        ctx.font = "900 54px 'Noto Sans TC'";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 10; ctx.strokeStyle = "#171717";
+        ctx.strokeText(sc.title, VW * 0.5 + (dir * 95), 310);
+        ctx.fillStyle = "#fde047";
+        ctx.fillText(sc.title, VW * 0.5 + (dir * 95), 310);
+
+        ctx.font = "900 22px 'Noto Sans TC'";
+        ctx.lineWidth = 6;
+        const nm = sc.fighter.data.name;
+        ctx.strokeText(nm, VW * 0.5 + (dir * 95), 240);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(nm, VW * 0.5 + (dir * 95), 240);
+
+        ctx.restore();
+        ctx.restore();
+      },
+
       drawBackground() {
+        const th = this.activeTheme;
         const bgGrad = ctx.createLinearGradient(0, 0, 0, VH);
-        bgGrad.addColorStop(0, "#3b2c20");
-        bgGrad.addColorStop(0.32, "#7c5b3b");
-        bgGrad.addColorStop(1, "#cfa977");
+        bgGrad.addColorStop(0, th.bgTop);
+        bgGrad.addColorStop(0.32, th.bgMid);
+        bgGrad.addColorStop(1, th.bgBot);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, VW, VH);
 
         if (input.useWebcam && input.camReady && input.video.readyState >= 2) {
           ctx.save();
           ctx.globalAlpha = 0.52;
-          ctx.translate(VW, 0);
-          ctx.scale(-1, 1);
+          ctx.translate(VW, 0); ctx.scale(-1, 1);
           ctx.drawImage(input.video, 0, 0, VW, VH * 0.62);
           ctx.restore();
-
           ctx.fillStyle = "rgba(253, 246, 227, 0.14)";
           ctx.fillRect(0, 0, VW, VH * 0.62);
         }
 
-        ctx.strokeStyle = "rgba(59, 44, 32, 0.25)";
+        // Theme-specific festive props in background
+        if (th.id === "nightmarket") {
+          const swing = Math.sin(performance.now() * 0.0025) * 6;
+          [110, 290, 750, 930].forEach((lx, i) => {
+            ctx.save();
+            ctx.translate(lx, 12);
+            ctx.rotate((i % 2 === 0 ? 1 : -1) * swing * 0.015);
+            ctx.strokeStyle = "#171717"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 48); ctx.stroke();
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath(); ctx.ellipse(0, 74, 24, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fde047";
+            ctx.fillRect(-10, 46, 20, 6); ctx.fillRect(-10, 98, 20, 6);
+            ctx.font = "900 18px 'Noto Sans TC'"; ctx.textAlign = "center";
+            ctx.fillText(i % 2 === 0 ? "夜市" : "開牙", 0, 80);
+            ctx.restore();
+          });
+        } else if (th.id === "meadow") {
+          // Warm sunset glow
+          const sun = ctx.createRadialGradient(VW * 0.5, 110, 20, VW * 0.5, 110, 220);
+          sun.addColorStop(0, "rgba(254, 240, 138, 0.55)");
+          sun.addColorStop(1, "rgba(254, 240, 138, 0)");
+          ctx.fillStyle = sun; ctx.fillRect(0, 0, VW, 260);
+        }
+
+        // Ambient weather particles (rain streaks / fireflies / snow sparkles)
+        for (const p of this.ambientParticles) {
+          if (th.id === "rain") {
+            ctx.strokeStyle = "rgba(186, 230, 253, 0.45)"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 4, p.y + p.size); ctx.stroke();
+          } else if (th.id === "ice") {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = th.id === "nightmarket" ? "rgba(253, 224, 71, 0.45)" : "rgba(234, 252, 134, 0.65)";
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Perspective table lines
+        ctx.strokeStyle = "rgba(23, 23, 23, 0.16)";
         ctx.lineWidth = 2;
         for (let px = 60; px < VW; px += 92) {
-          ctx.beginPath();
-          ctx.moveTo(px, 190);
-          ctx.lineTo(px + (px - VW * 0.5) * 0.25, VH);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(px, 190); ctx.lineTo(px + (px - VW * 0.5) * 0.25, VH); ctx.stroke();
         }
       },
 
       drawTopScoreboard() {
         const p1Name = this.picks.p1 ? this.picks.p1.name.split("・")[0] : "P1";
         const p2Name = this.picks.p2 ? this.picks.p2.name.split("・")[0] : "P2";
+        const p1Snack = SNACKS.find(s => s.id === this.snacks.p1);
+        const p2Snack = SNACKS.find(s => s.id === this.snacks.p2);
 
-        ctx.fillStyle = "#fff9eb";
-        ctx.strokeStyle = "#171717";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(24, 16, 290, 52, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#e63946";
-        ctx.font = "900 18px 'Noto Sans TC'";
-        ctx.textAlign = "left";
-        ctx.fillText(`P1 ${p1Name}`, 40, 48);
+        ctx.fillStyle = "#fff9eb"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(24, 16, 305, 52, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e63946"; ctx.font = "900 18px 'Noto Sans TC'"; ctx.textAlign = "left";
+        ctx.fillText(`P1 ${p1Name} ${p1Snack && p1Snack.id !== "none" ? p1Snack.emoji : ""}`, 38, 48);
         for (let i = 0; i < 2; i++) {
-          ctx.beginPath();
-          ctx.arc(262 + i * 24, 42, 8, 0, Math.PI * 2);
-          ctx.fillStyle = i < this.wins.p1 ? "#e63946" : "#e5e7eb";
-          ctx.fill();
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(278 + i * 24, 42, 8, 0, Math.PI * 2);
+          ctx.fillStyle = i < this.wins.p1 ? "#e63946" : "#e5e7eb"; ctx.fill(); ctx.stroke();
         }
 
         ctx.fillStyle = "#171717";
-        ctx.beginPath(); ctx.roundRect(VW * 0.5 - 95, 16, 190, 52, 12); ctx.fill();
-        ctx.fillStyle = "#fbbf24";
-        ctx.font = "900 20px 'Noto Sans TC'";
-        ctx.textAlign = "center";
-        ctx.fillText(`第 ${this.round} 回・三戰兩勝`, VW * 0.5, 49);
+        ctx.beginPath(); ctx.roundRect(VW * 0.5 - 115, 16, 230, 52, 12); ctx.fill();
+        ctx.fillStyle = "#fbbf24"; ctx.font = "900 18px 'Noto Sans TC'"; ctx.textAlign = "center";
+        ctx.fillText(`${this.activeTheme.icon} ${this.activeTheme.name}・R${this.round}`, VW * 0.5, 48);
 
-        ctx.fillStyle = "#fff9eb";
-        ctx.strokeStyle = "#171717";
-        ctx.beginPath(); ctx.roundRect(VW - 314, 16, 290, 52, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#2a9d8f";
-        ctx.font = "900 18px 'Noto Sans TC'";
-        ctx.textAlign = "right";
-        ctx.fillText(`${input.is2P ? "P2" : "AI"} ${p2Name}`, VW - 40, 48);
+        ctx.fillStyle = "#fff9eb"; ctx.strokeStyle = "#171717";
+        ctx.beginPath(); ctx.roundRect(VW - 329, 16, 305, 52, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#2a9d8f"; ctx.font = "900 18px 'Noto Sans TC'"; ctx.textAlign = "right";
+        ctx.fillText(`${p2Snack && p2Snack.id !== "none" ? p2Snack.emoji : ""} ${input.is2P ? "P2" : "AI"} ${p2Name}`, VW - 38, 48);
         for (let i = 0; i < 2; i++) {
-          ctx.beginPath();
-          ctx.arc(VW - 286 + i * 24, 42, 8, 0, Math.PI * 2);
-          ctx.fillStyle = i < this.wins.p2 ? "#2a9d8f" : "#e5e7eb";
-          ctx.fill();
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(VW - 302 + i * 24, 42, 8, 0, Math.PI * 2);
+          ctx.fillStyle = i < this.wins.p2 ? "#2a9d8f" : "#e5e7eb"; ctx.fill(); ctx.stroke();
         }
       },
 
       drawWeighInScene() {
-        ctx.save();
-        ctx.translate(VW * 0.5, 430);
-
-        ctx.fillStyle = "#5c3a21";
-        ctx.strokeStyle = "#171717";
-        ctx.lineWidth = 4;
-        ctx.fillRect(-16, -150, 32, 220);
-        ctx.strokeRect(-16, -150, 32, 220);
-        ctx.fillRect(-90, 62, 180, 24);
-        ctx.strokeRect(-90, 62, 180, 24);
-
-        ctx.save();
-        ctx.translate(0, -140);
-        ctx.rotate(this.weighTilt);
-        ctx.fillStyle = "#f4a261";
-        ctx.fillRect(-280, -10, 560, 20);
-        ctx.strokeRect(-280, -10, 560, 20);
-
-        const drawTray = (tx, cricketData, facing) => {
-          ctx.save();
-          ctx.translate(tx, 10);
-          ctx.rotate(-this.weighTilt);
-          ctx.strokeStyle = "#171717";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(0, 0); ctx.lineTo(-55, 110);
-          ctx.moveTo(0, 0); ctx.lineTo(55, 110);
-          ctx.stroke();
-          ctx.fillStyle = "#e9d5a1";
-          ctx.beginPath();
-          ctx.ellipse(0, 115, 76, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          drawComicCricket(ctx, cricketData, { x: 0, y: 84, facing, scale: 1.0, mood: "calm", walkCycle: this.phaseTimer * 3 });
+        ctx.save(); ctx.translate(VW * 0.5, 430);
+        ctx.fillStyle = "#5c3a21"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 4;
+        ctx.fillRect(-16, -150, 32, 220); ctx.strokeRect(-16, -150, 32, 220);
+        ctx.fillRect(-90, 62, 180, 24); ctx.strokeRect(-90, 62, 180, 24);
+        ctx.save(); ctx.translate(0, -140); ctx.rotate(this.weighTilt);
+        ctx.fillStyle = "#f4a261"; ctx.fillRect(-280, -10, 560, 20); ctx.strokeRect(-280, -10, 560, 20);
+        const drawTray = (tx, cricketData, snackId, facing) => {
+          ctx.save(); ctx.translate(tx, 10); ctx.rotate(-this.weighTilt);
+          ctx.strokeStyle = "#171717"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-55, 110); ctx.moveTo(0, 0); ctx.lineTo(55, 110); ctx.stroke();
+          ctx.fillStyle = "#e9d5a1"; ctx.beginPath(); ctx.ellipse(0, 115, 76, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawComicCricket(ctx, cricketData, { x: 0, y: 84, facing, scale: 1.0, mood: "calm", walkCycle: this.phaseTimer * 3, snackId });
           ctx.restore();
         };
-
-        drawTray(-255, this.picks.p1, 1);
-        drawTray(255, this.picks.p2, -1);
+        drawTray(-255, this.picks.p1, this.snacks.p1, 1);
+        drawTray(255, this.picks.p2, this.snacks.p2, -1);
         ctx.restore();
 
-        ctx.fillStyle = "#fff9eb";
-        ctx.strokeStyle = "#171717";
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.roundRect(-210, -295, 420, 66, 14); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#171717";
-        ctx.font = "900 24px 'Noto Sans TC'";
-        ctx.textAlign = "center";
-        ctx.fillText("⚖️ 賽前盲秤過磅・量級配對通過！", 0, -254);
-
+        ctx.fillStyle = "#fff9eb"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.roundRect(-220, -295, 440, 66, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#171717"; ctx.font = "900 22px 'Noto Sans TC'"; ctx.textAlign = "center";
+        ctx.fillText(`⚖️ 盲秤過磅・場地【${this.activeTheme.icon}${this.activeTheme.name}】`, 0, -254);
         ctx.restore();
       },
 
@@ -3087,143 +3275,81 @@
         const open = c.isOpenJaw();
         const prog = Math.min(1, Math.max(0, (c.spirit - 20) / 55));
         const pulse = Math.sin(performance.now() * 0.008) * 5;
-
         ctx.save();
-
         if (isHuman) {
-          ctx.beginPath();
-          ctx.arc(zone.x, zone.y, 64 + (open ? 0 : pulse * 0.6), 0, Math.PI * 2);
-          ctx.fillStyle = open
-            ? "rgba(239, 68, 68, 0.14)"
-            : (grass.inZone ? "rgba(34, 197, 94, 0.22)" : "rgba(250, 204, 21, 0.18)");
-          ctx.fill();
-          ctx.setLineDash([8, 6]);
-          ctx.lineWidth = 3.2;
-          ctx.strokeStyle = open ? "#ef4444" : (grass.inZone ? "#16a34a" : "#d97706");
-          ctx.stroke();
-          ctx.setLineDash([]);
-
+          ctx.beginPath(); ctx.arc(zone.x, zone.y, 64 + (open ? 0 : pulse * 0.6), 0, Math.PI * 2);
+          ctx.fillStyle = open ? "rgba(239, 68, 68, 0.14)" : (grass.inZone ? "rgba(34, 197, 94, 0.22)" : "rgba(250, 204, 21, 0.18)");
+          ctx.fill(); ctx.setLineDash([8, 6]); ctx.lineWidth = 3.2;
+          ctx.strokeStyle = open ? "#ef4444" : (grass.inZone ? "#16a34a" : "#d97706"); ctx.stroke(); ctx.setLineDash([]);
           if (prog > 0.02) {
-            ctx.beginPath();
-            ctx.arc(zone.x, zone.y, 70, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
-            ctx.strokeStyle = open ? "#e63946" : "#22c55e";
-            ctx.lineWidth = 6.5;
-            ctx.lineCap = "round";
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(zone.x, zone.y, 70, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+            ctx.strokeStyle = open ? "#e63946" : "#22c55e"; ctx.lineWidth = 6.5; ctx.lineCap = "round"; ctx.stroke();
           }
-
           if (!open) {
             const swayX = Math.sin(performance.now() * 0.0045) * 26;
-            ctx.fillStyle = "#171717";
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 3;
-            ctx.font = "900 14px 'Noto Sans TC'";
-            ctx.textAlign = "center";
-            const hintText = grass.inZone
-              ? (grass.smoothSpeed > 840 ? "⚠️ 太快了！放慢輕刷" : "↔ 慢慢左右輕刷觸鬚！")
-              : "🌿 滑進／按住綠圈輕刷";
-            ctx.strokeText(hintText, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
+            ctx.font = "900 14px 'Noto Sans TC'"; ctx.textAlign = "center";
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+            const hint = grass.inZone ? (grass.smoothSpeed > 840 ? "⚠️ 太快了！放慢輕刷" : "↔ 慢慢左右輕刷觸鬚！") : "🌿 滑進／按住綠圈輕刷";
+            ctx.strokeText(hint, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
             ctx.fillStyle = grass.smoothSpeed > 840 ? "#dc2626" : (grass.inZone ? "#15803d" : "#b45309");
-            ctx.fillText(hintText, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
-
-            if (!grass.inZone || grass.smoothSpeed < 25) {
-              ctx.strokeStyle = "#15803d";
-              ctx.lineWidth = 3;
-              ctx.beginPath();
-              ctx.moveTo(zone.x - 24 + swayX * 0.4, zone.y - 44);
-              ctx.lineTo(zone.x + 24 + swayX * 0.4, zone.y - 44);
-              ctx.stroke();
-            }
+            ctx.fillText(hint, zone.x + (grass.inZone ? swayX * 0.35 : 0), zone.y - 82);
           } else {
-            ctx.fillStyle = "#e63946";
-            ctx.strokeStyle = "#171717";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.roundRect(zone.x - 68, zone.y - 102, 136, 30, 10);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "900 15px 'Noto Sans TC'";
-            ctx.textAlign = "center";
+            ctx.fillStyle = "#e63946"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(zone.x - 68, zone.y - 102, 136, 30, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 15px 'Noto Sans TC'"; ctx.textAlign = "center";
             ctx.fillText("🔥 開牙完成！", zone.x, zone.y - 82);
           }
-
-          // Live Brushing Pace / Rhythm Gauge
-          const barW = 240;
-          const barH = 16;
-          const barX = c.side === "p1" ? BOX.x + 88 : BOX.midX + 88;
-          const barY = BOX.y + 38;
-
-          ctx.fillStyle = "#171717";
-          ctx.font = "900 13px 'Noto Sans TC'";
-          ctx.textAlign = "left";
+          const barW = 240, barH = 16, barX = c.side === "p1" ? BOX.x + 88 : BOX.midX + 88, barY = BOX.y + 38;
+          ctx.fillStyle = "#171717"; ctx.font = "900 13px 'Noto Sans TC'"; ctx.textAlign = "left";
           ctx.fillText("逗弄力道：", barX, barY - 8);
           ctx.textAlign = "right";
-          const paceState = !grass.inZone
-            ? "未碰到觸鬚"
-            : (grass.smoothSpeed < 22 ? "太靜止（輕微晃動）" : grass.smoothSpeed <= 840 ? "✅ 剛好！戰意升溫中" : "⚠️ 太猛！慢一點");
+          const paceState = !grass.inZone ? "未碰到觸鬚" : (grass.smoothSpeed < 22 ? "太靜止（輕晃）" : grass.smoothSpeed <= 840 ? "✅ 剛好！" : "⚠️ 太猛！慢一點");
           ctx.fillStyle = !grass.inZone ? "#78716c" : (grass.smoothSpeed >= 22 && grass.smoothSpeed <= 840 ? "#15803d" : "#dc2626");
           ctx.fillText(paceState, barX + barW, barY - 8);
-
-          ctx.fillStyle = "#e7e5e4";
-          ctx.strokeStyle = "#171717";
-          ctx.lineWidth = 2.5;
+          ctx.fillStyle = "#e7e5e4"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.fill();
-
-          ctx.fillStyle = "#86efac";
-          ctx.fillRect(barX + barW * 0.08, barY + 2, barW * 0.70, barH - 4);
-          ctx.fillStyle = "#fca5a5";
-          ctx.fillRect(barX + barW * 0.78, barY + 2, barW * 0.21, barH - 4);
-
+          ctx.fillStyle = "#86efac"; ctx.fillRect(barX + barW * 0.08, barY + 2, barW * 0.70, barH - 4);
+          ctx.fillStyle = "#fca5a5"; ctx.fillRect(barX + barW * 0.78, barY + 2, barW * 0.21, barH - 4);
           ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 8); ctx.stroke();
-
-          const normSpd = Math.min(1, grass.smoothSpeed / 1050);
-          const needleX = barX + normSpd * barW;
-          ctx.fillStyle = "#171717";
-          ctx.beginPath();
-          ctx.arc(needleX, barY + barH * 0.5, 9, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#fde047";
-          ctx.beginPath();
-          ctx.arc(needleX, barY + barH * 0.5, 4.5, 0, Math.PI * 2);
-          ctx.fill();
+          const needleX = barX + Math.min(1, grass.smoothSpeed / 1050) * barW;
+          ctx.fillStyle = "#171717"; ctx.beginPath(); ctx.arc(needleX, barY + barH * 0.5, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(needleX, barY + barH * 0.5, 4.5, 0, Math.PI * 2); ctx.fill();
         } else {
-          ctx.fillStyle = open ? "#e63946" : "#57534e";
-          ctx.font = "900 13px 'Noto Sans TC'";
-          ctx.textAlign = "center";
+          ctx.fillStyle = open ? "#e63946" : "#57534e"; ctx.font = "900 13px 'Noto Sans TC'"; ctx.textAlign = "center";
           ctx.fillText(open ? "🔥 對手已開牙！" : "對手正在撩撥中…", c.x, BOX.y + 38);
         }
+        ctx.restore();
+      },
 
+      drawSpeechBubble(c) {
+        if (!c || !c.speechText || c.speechTimer <= 0) return;
+        ctx.save();
+        ctx.font = "900 14px 'Noto Sans TC'";
+        const tw = ctx.measureText(c.speechText).width + 20;
+        const bx = Math.max(BOX.x + 12, Math.min(BOX.x + BOX.w - tw - 12, c.x - tw * 0.5));
+        const by = c.y - 108;
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw, 28, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#171717"; ctx.textAlign = "center";
+        ctx.fillText(c.speechText, bx + tw * 0.5, by + 19);
         ctx.restore();
       },
 
       drawAcrylicArena() {
+        const th = this.activeTheme;
         ctx.save();
-        ctx.fillStyle = "rgba(255, 250, 238, 0.88)";
-        ctx.strokeStyle = "#171717";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.roundRect(BOX.x, BOX.y, BOX.w, BOX.h, 14);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = th.boxBg; ctx.strokeStyle = "#171717"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(BOX.x, BOX.y, BOX.w, BOX.h, 14); ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = "#ead7b7";
+        ctx.fillStyle = th.floor;
         ctx.fillRect(BOX.x + 3, BOX.floorY - 22, BOX.w - 6, BOX.y + BOX.h - (BOX.floorY - 22) - 3);
-        ctx.strokeStyle = "rgba(43, 29, 20, 0.25)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(BOX.x + 3, BOX.floorY - 22);
-        ctx.lineTo(BOX.x + BOX.w - 3, BOX.floorY - 22);
-        ctx.stroke();
+        ctx.strokeStyle = "rgba(43, 29, 20, 0.25)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(BOX.x + 3, BOX.floorY - 22); ctx.lineTo(BOX.x + BOX.w - 3, BOX.floorY - 22); ctx.stroke();
 
         if (this.phase === "WALK") {
           ctx.fillStyle = "rgba(42, 157, 143, 0.14)";
-          ctx.beginPath();
-          ctx.roundRect(BOX.x + 36, BOX.y + 24, BOX.w * 0.5 - 72, 34, 10);
-          ctx.fill();
-          ctx.fillStyle = "#0f766e";
-          ctx.font = "900 14px 'Noto Sans TC'";
-          ctx.textAlign = "center";
+          ctx.beginPath(); ctx.roundRect(BOX.x + 36, BOX.y + 24, BOX.w * 0.5 - 72, 34, 10); ctx.fill();
+          ctx.fillStyle = "#0f766e"; ctx.font = "900 14px 'Noto Sans TC'"; ctx.textAlign = "center";
           ctx.fillText("👈 慢慢左右滑動，帶愛蟲散步 👉", BOX.x + BOX.w * 0.25, BOX.y + 46);
         }
 
@@ -3235,122 +3361,87 @@
         if (this.c1) {
           drawComicCricket(ctx, this.c1.data, {
             x: this.c1.x, y: this.c1.y, facing: this.c1.facing, scale: 1.18,
-            mood: this.c1.mood, walkCycle: this.c1.walkCycle,
-            jawOpen: this.c1.jawOpen, wingBuzz: this.c1.wingBuzz, surrender: this.c1.surrender
+            mood: this.c1.mood, walkCycle: this.c1.walkCycle, jawOpen: this.c1.jawOpen,
+            wingBuzz: this.c1.wingBuzz, surrender: this.c1.surrender, snackId: this.c1.snackId,
+            showAngryVein: this.c1.spirit >= 75
           });
         }
         if (this.c2) {
           drawComicCricket(ctx, this.c2.data, {
             x: this.c2.x, y: this.c2.y, facing: this.c2.facing, scale: 1.18,
-            mood: this.c2.mood, walkCycle: this.c2.walkCycle,
-            jawOpen: this.c2.jawOpen, wingBuzz: this.c2.wingBuzz, surrender: this.c2.surrender
+            mood: this.c2.mood, walkCycle: this.c2.walkCycle, jawOpen: this.c2.jawOpen,
+            wingBuzz: this.c2.wingBuzz, surrender: this.c2.surrender, snackId: this.c2.snackId,
+            showAngryVein: this.c2.spirit >= 75
           });
         }
 
-        if (this.phase === "TEASE") {
-          this.grass1.draw(ctx);
-          this.grass2.draw(ctx);
+        this.drawSpeechBubble(this.c1);
+        this.drawSpeechBubble(this.c2);
+
+        // Draw buzzing fly distraction!
+        if (this.fly) {
+          ctx.save(); ctx.translate(this.fly.x, this.fly.y);
+          const wing = Math.sin(performance.now() * 0.14) * 7;
+          ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.strokeStyle = "#171717"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(-4, -6 + wing * 0.25, 7, 4, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(4, -6 - wing * 0.25, 7, 4, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#171717"; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         }
+
+        if (this.phase === "TEASE") { this.grass1.draw(ctx); this.grass2.draw(ctx); }
 
         if (this.phase !== "FIGHT" && this.phase !== "ROUND_END") {
           const gy = BOX.y + this.gateY;
-
           if (this.phase === "GATE_PULL") {
             const liftPct = Math.min(100, Math.round((Math.abs(this.gateY) / 118) * 100));
             const pulse = 0.22 + Math.sin(performance.now() * 0.01) * 0.08;
-
-            ctx.fillStyle = this.gateGrabbed
-              ? "rgba(34, 197, 94, 0.22)"
-              : `rgba(230, 57, 70, ${pulse})`;
+            ctx.fillStyle = this.gateGrabbed ? "rgba(34, 197, 94, 0.22)" : `rgba(230, 57, 70, ${pulse})`;
             ctx.strokeStyle = this.gateGrabbed ? "#16a34a" : "#e63946";
-            ctx.lineWidth = 3.5;
-            ctx.setLineDash([10, 8]);
-            ctx.beginPath();
-            ctx.roundRect(BOX.midX - 95, BOX.y - 36, 190, BOX.h + 44, 16);
-            ctx.fill();
-            ctx.stroke();
+            ctx.lineWidth = 3.5; ctx.setLineDash([10, 8]);
+            ctx.beginPath(); ctx.roundRect(BOX.midX - 95, BOX.y - 36, 190, BOX.h + 44, 16); ctx.fill(); ctx.stroke();
             ctx.setLineDash([]);
 
             const chevShift = (performance.now() * 0.07) % 36;
-            ctx.strokeStyle = this.gateGrabbed ? "#15803d" : "#e63946";
-            ctx.lineWidth = 4.5;
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
+            ctx.strokeStyle = this.gateGrabbed ? "#15803d" : "#e63946"; ctx.lineWidth = 4.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
             for (let k = 0; k < 3; k++) {
               const cy = BOX.y + 160 - k * 42 - chevShift;
               if (cy > BOX.y - 30) {
-                ctx.beginPath();
-                ctx.moveTo(BOX.midX - 24, cy + 12);
-                ctx.lineTo(BOX.midX, cy - 6);
-                ctx.lineTo(BOX.midX + 24, cy + 12);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(BOX.midX - 24, cy + 12); ctx.lineTo(BOX.midX, cy - 6); ctx.lineTo(BOX.midX + 24, cy + 12); ctx.stroke();
               }
             }
 
-            ctx.fillStyle = this.gateGrabbed ? "#15803d" : "#171717";
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(BOX.midX - 190, BOX.y - 98, 380, 44, 12);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = "#fde047";
-            ctx.font = "900 17px 'Noto Sans TC'";
-            ctx.textAlign = "center";
-            const gatePrompt = this.gateAutoCompleting
-              ? "⚡ 抽閘開戰！！"
-              : this.gateGrabbed
-                ? `✅ 已抓穩！繼續往上滑 (${liftPct}%)`
-                : (input.useWebcam ? "✋ 手移進中央發光框 → 往上舉起！" : "👆 按住中央發光框 → 往上拉一小段！");
-            ctx.fillText(gatePrompt, BOX.midX, BOX.y - 70);
+            ctx.fillStyle = this.gateGrabbed ? "#15803d" : "#171717"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(BOX.midX - 190, BOX.y - 98, 380, 44, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fde047"; ctx.font = "900 17px 'Noto Sans TC'"; ctx.textAlign = "center";
+            ctx.fillText(
+              this.gateAutoCompleting ? "⚡ 抽閘開戰！！" : (this.gateGrabbed ? `✅ 已抓穩！繼續往上滑 (${liftPct}%)` : "👆 按住中央發光框 → 往上拉一小段！"),
+              BOX.midX, BOX.y - 70
+            );
           }
 
-          ctx.fillStyle = "rgba(186, 230, 253, 0.62)";
-          ctx.strokeStyle = "#0284c7";
-          ctx.lineWidth = 3.5;
-          ctx.fillRect(BOX.midX - 8, gy, 16, BOX.h);
-          ctx.strokeRect(BOX.midX - 8, gy, 16, BOX.h);
+          ctx.fillStyle = "rgba(186, 230, 253, 0.62)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 3.5;
+          ctx.fillRect(BOX.midX - 8, gy, 16, BOX.h); ctx.strokeRect(BOX.midX - 8, gy, 16, BOX.h);
 
           ctx.fillStyle = this.phase === "GATE_PULL" ? (this.gateGrabbed ? "#16a34a" : "#e63946") : "#fbbf24";
-          ctx.strokeStyle = "#171717";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.roundRect(BOX.midX - 54, gy - 30, 108, 32, 10);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = this.phase === "GATE_PULL" ? "#ffffff" : "#171717";
-          ctx.font = "900 14px 'Noto Sans TC'";
-          ctx.textAlign = "center";
+          ctx.strokeStyle = "#171717"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(BOX.midX - 54, gy - 30, 108, 32, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = this.phase === "GATE_PULL" ? "#ffffff" : "#171717"; ctx.font = "900 14px 'Noto Sans TC'"; ctx.textAlign = "center";
           ctx.fillText(this.phase === "GATE_PULL" ? "⬆️ 往上抽開" : "中央隔板", BOX.midX, gy - 9);
         }
 
         ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-        ctx.beginPath();
-        ctx.moveTo(BOX.x + 40, BOX.y + 4);
-        ctx.lineTo(BOX.x + 110, BOX.y + 4);
-        ctx.lineTo(BOX.x + 55, BOX.y + BOX.h - 4);
-        ctx.lineTo(BOX.x + 15, BOX.y + BOX.h - 4);
-        ctx.closePath();
-        ctx.fill();
+        ctx.beginPath(); ctx.moveTo(BOX.x + 40, BOX.y + 4); ctx.lineTo(BOX.x + 110, BOX.y + 4);
+        ctx.lineTo(BOX.x + 55, BOX.y + BOX.h - 4); ctx.lineTo(BOX.x + 15, BOX.y + BOX.h - 4); ctx.closePath(); ctx.fill();
 
         if (this.phase === "FIGHT") {
           const pulse = 0.55 + Math.sin(performance.now() * 0.014) * 0.45;
-          ctx.strokeStyle = `rgba(230, 57, 70, ${pulse})`;
-          ctx.lineWidth = 7;
-          ctx.setLineDash([18, 12]);
-          ctx.strokeRect(BOX.x - 6, BOX.y - 6, BOX.w + 12, BOX.h + 12);
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = "#e63946";
-          ctx.beginPath(); ctx.roundRect(BOX.midX - 175, BOX.y - 22, 350, 32, 10); ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "900 15px 'Noto Sans TC'";
-          ctx.textAlign = "center";
+          ctx.strokeStyle = `rgba(230, 57, 70, ${pulse})`; ctx.lineWidth = 7; ctx.setLineDash([18, 12]);
+          ctx.strokeRect(BOX.x - 6, BOX.y - 6, BOX.w + 12, BOX.h + 12); ctx.setLineDash([]);
+          ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.roundRect(BOX.midX - 185, BOX.y - 22, 370, 32, 10); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 15px 'Noto Sans TC'"; ctx.textAlign = "center";
           ctx.fillText(
-            this.foulGraceTimer > 0
-              ? `🙌 手請放開離開紅框 (${Math.ceil(this.foulGraceTimer)}s)`
-              : "🚫 禁手警戒中！點擊／越線將拍照判犯規",
+            this.foulGraceTimer > 0 ? `🙌 手請離開紅框 (${Math.ceil(this.foulGraceTimer)}s)` : "🚫 紅框禁手！可按右下盒外按鈕應援",
             BOX.midX, BOX.y - 1
           );
         }
@@ -3358,52 +3449,60 @@
         if (this.phase === "WALK" || this.phase === "TEASE") {
           const limit = this.phase === "WALK" ? 5.0 : (this.round === 1 ? 18.0 : 13.0);
           const rem = Math.max(0, Math.ceil(limit - this.phaseTimer));
-          ctx.fillStyle = "#171717";
-          ctx.beginPath(); ctx.roundRect(BOX.midX - 88, BOX.y + BOX.h + 12, 176, 36, 10); ctx.fill();
-          ctx.fillStyle = "#fde047";
-          ctx.font = "900 17px 'Noto Sans TC'";
-          ctx.textAlign = "center";
+          ctx.fillStyle = "#171717"; ctx.beginPath(); ctx.roundRect(BOX.midX - 88, BOX.y + BOX.h + 12, 176, 36, 10); ctx.fill();
+          ctx.fillStyle = "#fde047"; ctx.font = "900 17px 'Noto Sans TC'"; ctx.textAlign = "center";
           ctx.fillText(`${this.phase === "WALK" ? "溜蟀" : "逗弄"}倒數 ${rem}s`, BOX.midX, BOX.y + BOX.h + 36);
         }
-
         ctx.restore();
       },
 
       drawHandIndicator(hand, color, label) {
         if (!hand.visible) return;
-        ctx.save();
-        ctx.translate(hand.x, hand.y);
-
+        ctx.save(); ctx.translate(hand.x, hand.y);
         ctx.fillStyle = hand.pinching ? color : "rgba(255,255,255,0.9)";
-        ctx.strokeStyle = "#171717";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, hand.pinching ? 16 : 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
+        ctx.strokeStyle = "#171717"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, hand.pinching ? 16 : 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = hand.pinching ? "#ffffff" : "#171717";
-        ctx.font = "900 11px 'Noto Sans TC'";
-        ctx.textAlign = "center";
-        const iconText = this.phase === "TEASE"
-          ? (hand.pinching && hand.pointerType === "mouse" ? "慢" : "🌿")
-          : this.phase === "GATE_PULL"
-            ? (this.gateGrabbed ? "⬆️" : "✋")
-            : (hand.pinching ? "按" : label);
+        ctx.font = "900 11px 'Noto Sans TC'"; ctx.textAlign = "center";
+        const iconText = this.phase === "TEASE" ? (hand.pinching && hand.pointerType === "mouse" ? "慢" : "🌿") : (this.phase === "GATE_PULL" ? (this.gateGrabbed ? "⬆️" : "✋") : (hand.pinching ? "按" : label));
         ctx.fillText(iconText, 0, 4);
         ctx.restore();
       }
     };
 
     /*************************************************************************
-     * 9. DRAFT UI (FAST CLASS-TOGGLE HIGHLIGHT FOR SNAPPY iPad TAP) & POSTER
+     * 10. DRAFT UI, SNACK SELECTOR & ENRICHED VICTORY POSTER
      *************************************************************************/
     let draftCardsBuilt = false;
+
+    function renderSnackBar() {
+      const bar = document.getElementById("snackBar");
+      if (!bar) return;
+      bar.innerHTML = "";
+      SNACKS.forEach(sn => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `snack-chip bg-white py-1 px-0.5 text-center text-sm sm:text-base ${Game.selectedSnack === sn.id ? "active" : ""}`;
+        btn.title = `${sn.name}：${sn.desc}`;
+        btn.textContent = sn.emoji;
+        btn.addEventListener("click", () => {
+          SoundFX.init();
+          SoundFX.playSnack();
+          Game.selectedSnack = sn.id;
+          renderSnackBar();
+          const label = document.getElementById("snackDescLabel");
+          if (label) label.textContent = `${sn.name}・${sn.desc}`;
+        });
+        bar.appendChild(btn);
+      });
+      const active = SNACKS.find(s => s.id === Game.selectedSnack) || SNACKS[0];
+      const label = document.getElementById("snackDescLabel");
+      if (label) label.textContent = `${active.name}・${active.desc}`;
+    }
 
     function buildDraftCardsOnce() {
       const grid = document.getElementById("cricketGrid");
       grid.innerHTML = "";
-
       CRICKET_ROSTER.forEach((c) => {
         const card = document.createElement("button");
         card.type = "button";
@@ -3419,60 +3518,41 @@
         species.textContent = c.species;
 
         const thumb = document.createElement("canvas");
-        thumb.width = 180;
-        thumb.height = 104;
+        thumb.width = 180; thumb.height = 104;
         thumb.className = "w-full h-14 sm:h-16 block rounded-lg bg-[#f9f1df] border border-[#c7b290] mt-0.5 object-contain";
-        const tctx = thumb.getContext("2d");
-        drawComicCricket(tctx, c, {
-          x: 90, y: 66, facing: 1, scale: 0.68, mood: "calm", walkCycle: 0
-        });
+        drawComicCricket(thumb.getContext("2d"), c, { x: 90, y: 66, facing: 1, scale: 0.68, mood: "calm", walkCycle: 0 });
 
-        card.appendChild(title);
-        card.appendChild(species);
-        card.appendChild(thumb);
-
+        card.appendChild(title); card.appendChild(species); card.appendChild(thumb);
         card.addEventListener("click", () => {
           if (card.disabled) return;
-          SoundFX.init();
-          Game.hoveredId = null;
-          Game.inspectedId = c.id;
-          syncDraftCardStates();
-          updateLoupeInspector(c);
+          SoundFX.init(); Game.hoveredId = null; Game.inspectedId = c.id;
+          syncDraftCardStates(); updateLoupeInspector(c);
         });
-
         card.addEventListener("pointerenter", (e) => {
           if (e.pointerType === "mouse" && !card.disabled && Game.inspectedId !== c.id) {
-            Game.hoveredId = c.id;
-            updateLoupeInspector(c);
+            Game.hoveredId = c.id; updateLoupeInspector(c);
           }
         });
         card.addEventListener("pointerleave", (e) => {
           if (e.pointerType === "mouse" && Game.hoveredId === c.id) {
             Game.hoveredId = null;
-            const curSelected = CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0];
-            updateLoupeInspector(curSelected);
+            updateLoupeInspector(CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0]);
           }
         });
-
         grid.appendChild(card);
       });
-
       draftCardsBuilt = true;
     }
 
     function syncDraftCardStates() {
       const badge = document.getElementById("selectTurnBadge");
-      badge.textContent = Game.draftStep === "p1"
-        ? `P1 挑將（${CRICKET_ROSTER.length} 隻）`
-        : `P2 挑將（${CRICKET_ROSTER.length} 隻）`;
+      badge.textContent = Game.draftStep === "p1" ? "P1 挑將" : "P2 挑將";
       badge.style.backgroundColor = Game.draftStep === "p1" ? "#e63946" : "#2a9d8f";
-
       document.querySelectorAll(".draft-card").forEach((card) => {
         const cid = card.dataset.cricketId;
         const cricket = CRICKET_ROSTER.find(x => x.id === cid);
         const isPickedByP1 = Boolean(Game.picks.p1 && Game.picks.p1.id === cid);
         const isSelected = Game.inspectedId === cid;
-
         card.disabled = isPickedByP1;
         card.classList.toggle("ring-4", isSelected);
         card.classList.toggle("ring-[#f4a261]", isSelected);
@@ -3480,7 +3560,6 @@
         card.classList.toggle("bg-[#fdf6e3]", !isSelected);
         card.classList.toggle("opacity-45", isPickedByP1);
         card.classList.toggle("cursor-not-allowed", isPickedByP1);
-
         const sp = card.querySelector(".draft-species");
         if (sp && cricket) sp.textContent = isPickedByP1 ? "P1 已選定" : cricket.species;
       });
@@ -3489,26 +3568,21 @@
     function renderDraftUI() {
       if (!draftCardsBuilt) buildDraftCardsOnce();
       syncDraftCardStates();
-      const current = CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0];
-      updateLoupeInspector(current);
+      updateLoupeInspector(CRICKET_ROSTER.find(x => x.id === Game.inspectedId) || CRICKET_ROSTER[0]);
     }
 
     function updateLoupeInspector(cricket) {
       document.getElementById("loupeName").textContent = cricket.name;
       document.getElementById("loupeSpeciesTag").textContent = cricket.species || "江湖蟋蟀";
-      const archTag = document.getElementById("loupeArchetypeTag");
-      if (archTag) archTag.textContent = ARCHETYPE_LABELS[cricket.visual.archetype] || "江湖好手";
+      document.getElementById("loupeArchetypeTag").textContent = ARCHETYPE_LABELS[cricket.visual.archetype] || "江湖好手";
       document.getElementById("loupeWeightTag").textContent = cricket.weightClass;
       document.getElementById("loupeVisualClue").textContent = `外觀：${cricket.visualClue}`;
       document.getElementById("loupeRumor").textContent = `傳聞：${cricket.rumor}`;
-
       const confirmBtn = document.getElementById("btnConfirmCricket");
-      const alreadyPicked = Boolean(Game.picks.p1 && Game.picks.p1.id === cricket.id);
-      confirmBtn.disabled = alreadyPicked;
+      confirmBtn.disabled = Boolean(Game.picks.p1 && Game.picks.p1.id === cricket.id);
       confirmBtn.textContent = Game.draftStep === "p1"
         ? `派【${cricket.name.split("・")[0]}】出戰！`
         : `P2 派【${cricket.name.split("・")[0]}】迎戰！`;
-
       renderLoupeFrame(cricket);
     }
 
@@ -3516,120 +3590,106 @@
       const lc = document.getElementById("loupeCanvas");
       if (!lc || !cricket) return;
       const lctx = lc.getContext("2d");
-      if (lc.width !== 380 || lc.height !== 240) {
-        lc.width = 380;
-        lc.height = 240;
-      }
+      if (lc.width !== 380 || lc.height !== 220) { lc.width = 380; lc.height = 220; }
       lctx.clearRect(0, 0, lc.width, lc.height);
-
-      lctx.strokeStyle = "rgba(139, 105, 67, 0.16)";
-      lctx.lineWidth = 1;
-      for (let gx = 0; gx < 380; gx += 26) {
-        lctx.beginPath(); lctx.moveTo(gx, 0); lctx.lineTo(gx, 240); lctx.stroke();
-      }
-      for (let gy = 0; gy < 240; gy += 26) {
-        lctx.beginPath(); lctx.moveTo(0, gy); lctx.lineTo(380, gy); lctx.stroke();
-      }
-
+      lctx.strokeStyle = "rgba(139, 105, 67, 0.16)"; lctx.lineWidth = 1;
+      for (let gx = 0; gx < 380; gx += 26) { lctx.beginPath(); lctx.moveTo(gx, 0); lctx.lineTo(gx, 220); lctx.stroke(); }
+      for (let gy = 0; gy < 220; gy += 26) { lctx.beginPath(); lctx.moveTo(0, gy); lctx.lineTo(380, gy); lctx.stroke(); }
       drawComicCricket(lctx, cricket, {
-        x: 186, y: 142,
-        facing: 1,
-        scale: 1.48,
-        mood: "calm",
+        x: 186, y: 128, facing: 1, scale: 1.4, mood: "calm",
         jawOpen: 0.18 + Math.sin(performance.now() * 0.004) * 0.1,
-        walkCycle: performance.now() * 0.0025
+        walkCycle: performance.now() * 0.0025, snackId: Game.selectedSnack
       });
     }
 
     function generateVictoryPoster() {
       const pc = document.getElementById("posterCanvas");
-      pc.width = 800;
-      pc.height = 460;
+      pc.width = 820; pc.height = 470;
       const pctx = pc.getContext("2d");
 
       const p1Won = Game.wins.p1 >= Game.wins.p2;
       const winner = p1Won ? Game.picks.p1 : Game.picks.p2;
       const loser = p1Won ? Game.picks.p2 : Game.picks.p1;
       const winnerSide = p1Won ? "P1" : (input.is2P ? "P2" : "AI");
+      const winSnack = SNACKS.find(s => s.id === (p1Won ? Game.snacks.p1 : Game.snacks.p2)) || SNACKS[0];
 
+      // Paper base
       pctx.fillStyle = "#fdf6e3";
-      pctx.fillRect(0, 0, 800, 460);
+      pctx.fillRect(0, 0, 820, 470);
 
+      // Headline masthead tinted by arena theme
       pctx.fillStyle = "#171717";
-      pctx.fillRect(20, 18, 760, 62);
+      pctx.fillRect(20, 18, 780, 60);
       pctx.fillStyle = "#fde047";
-      pctx.font = "900 30px 'Noto Sans TC'";
+      pctx.font = "900 28px 'Noto Sans TC'";
       pctx.textAlign = "center";
-      pctx.fillText("《開牙！江湖蟀王》今日壓克力擂台號外", 400, 60);
+      pctx.fillText(`《開牙！江湖蟀王》${Game.activeTheme.icon}${Game.activeTheme.name}號外`, 410, 58);
 
       pctx.fillStyle = "#e63946";
-      pctx.font = "900 28px 'Noto Sans TC'";
-      pctx.fillText(`🏆 ${winnerSide}【${winner.name}】豪取蟀王寶座！`, 400, 122);
+      pctx.font = "900 26px 'Noto Sans TC'";
+      pctx.fillText(`🏆 ${winnerSide}【${winner.name}】豪取蟀王寶座！`, 410, 118);
+
+      // Achievement Badges line
+      const badges = [];
+      if (SaveStats.data.streak >= 2) badges.push(`🔥 連勝×${SaveStats.data.streak}`);
+      if (Game.fouls.p1 === 0 && Game.fouls.p2 === 0) badges.push("🏅 模範無犯規");
+      if (winSnack.id !== "none") badges.push(`${winSnack.emoji} 靠${winSnack.name}發威`);
+      const badgeStr = badges.length > 0 ? ` ｜ ${badges.join("・")}` : "";
 
       pctx.fillStyle = "#44403c";
-      pctx.font = "700 16px 'Noto Sans TC'";
-      pctx.fillText(`最終比數 ${Game.wins.p1} ： ${Game.wins.p2} ｜ ${Game.roundWinReason}`, 400, 152);
+      pctx.font = "700 15px 'Noto Sans TC'";
+      pctx.fillText(`比數 ${Game.wins.p1} : ${Game.wins.p2}${badgeStr}`, 410, 146);
 
-      pctx.fillStyle = "#fffbeb";
-      pctx.strokeStyle = "#171717";
-      pctx.lineWidth = 4;
-      pctx.fillRect(30, 175, 430, 255);
-      pctx.strokeRect(30, 175, 430, 255);
+      // Left Winner Portrait
+      pctx.fillStyle = "#fffbeb"; pctx.strokeStyle = "#171717"; pctx.lineWidth = 4;
+      pctx.fillRect(28, 168, 440, 274); pctx.strokeRect(28, 168, 440, 274);
 
       pctx.save();
-      pctx.beginPath(); pctx.rect(32, 177, 426, 251); pctx.clip();
-      pctx.translate(245, 315);
-      pctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+      pctx.beginPath(); pctx.rect(30, 170, 436, 270); pctx.clip();
+      pctx.translate(248, 315);
+      pctx.fillStyle = "rgba(251, 191, 36, 0.28)";
       for (let i = 0; i < 12; i++) {
         pctx.rotate(Math.PI / 6);
-        pctx.beginPath(); pctx.moveTo(0, 0); pctx.lineTo(280, -25); pctx.lineTo(280, 25); pctx.closePath(); pctx.fill();
+        pctx.beginPath(); pctx.moveTo(0, 0); pctx.lineTo(300, -25); pctx.lineTo(300, 25); pctx.closePath(); pctx.fill();
       }
       pctx.restore();
 
       drawComicCricket(pctx, winner, {
-        x: 245, y: 315, facing: 1, scale: 1.65, mood: "victory", jawOpen: 0.7, wingBuzz: 1, walkCycle: 0
+        x: 248, y: 315, facing: 1, scale: 1.65, mood: "victory", jawOpen: 0.7, wingBuzz: 1, walkCycle: 0, snackId: winSnack.id
       });
+      pctx.fillStyle = "#e63946"; pctx.font = "900 18px 'Noto Sans TC'"; pctx.textAlign = "left";
+      pctx.fillText("★ 今日冠軍英姿", 44, 198);
 
-      pctx.fillStyle = "#e63946";
-      pctx.font = "900 18px 'Noto Sans TC'";
-      pctx.textAlign = "left";
-      pctx.fillText("★ 今日冠軍英姿", 46, 206);
-
-      pctx.fillStyle = "#f5f5f4";
-      pctx.fillRect(480, 175, 290, 255);
-      pctx.strokeRect(480, 175, 290, 255);
-
+      // Right Top Box: Foul Snapshot OR Loser Cameo
+      pctx.fillStyle = "#f5f5f4"; pctx.fillRect(488, 168, 304, 178); pctx.strokeRect(488, 168, 304, 178);
       if (Game.lastSnapshotCanvas) {
-        pctx.drawImage(Game.lastSnapshotCanvas, 492, 212, 266, 150);
-        pctx.strokeRect(492, 212, 266, 150);
-        pctx.fillStyle = "#e63946";
-        pctx.font = "900 17px 'Noto Sans TC'";
-        pctx.textAlign = "center";
-        pctx.fillText("📸 現場犯規抓包留念！", 625, 202);
-        pctx.fillStyle = "#171717";
-        pctx.font = "700 14px 'Noto Sans TC'";
-        pctx.fillText("「叫你開打手放開偏不聽！」", 625, 396);
+        pctx.drawImage(Game.lastSnapshotCanvas, 502, 200, 276, 134);
+        pctx.strokeRect(502, 200, 276, 134);
+        pctx.fillStyle = "#e63946"; pctx.font = "900 16px 'Noto Sans TC'"; pctx.textAlign = "center";
+        pctx.fillText("📸 現場犯規抓包留念！", 640, 192);
       } else {
-        pctx.fillStyle = "#57534e";
-        pctx.font = "900 17px 'Noto Sans TC'";
-        pctx.textAlign = "center";
-        pctx.fillText(`敗部特寫：${loser.name.split("・")[0]}`, 625, 206);
-        drawComicCricket(pctx, loser, {
-          x: 625, y: 325, facing: -1, scale: 1.15, mood: "scared", surrender: true, walkCycle: 0
-        });
-        pctx.fillStyle = "#171717";
-        pctx.font = "700 14px 'Noto Sans TC'";
-        pctx.fillText("「下次溜蟀再穩一點一定贏回來！」", 625, 412);
+        pctx.fillStyle = "#57534e"; pctx.font = "900 16px 'Noto Sans TC'"; pctx.textAlign = "center";
+        pctx.fillText(`敗部特寫：${loser.name.split("・")[0]}`, 640, 194);
+        drawComicCricket(pctx, loser, { x: 640, y: 278, facing: -1, scale: 0.96, mood: "scared", surrender: true, walkCycle: 0 });
+        pctx.fillStyle = "#44403c"; pctx.font = "700 13px 'Noto Sans TC'";
+        pctx.fillText("「下次吃飽朝天椒再戰！」", 640, 336);
       }
 
-      // Mirror poster onto <img> so iPad users can long-press to save to Photos natively
+      // Right Bottom Box: Daily Fortune Slip ("今日相蟲玄學籤")
+      pctx.fillStyle = "#fef2f2"; pctx.strokeStyle = "#b91c1c"; pctx.lineWidth = 3;
+      pctx.fillRect(488, 358, 304, 84); pctx.strokeRect(488, 358, 304, 84);
+      pctx.fillStyle = "#b91c1c"; pctx.font = "900 17px 'Noto Sans TC'"; pctx.textAlign = "left";
+      pctx.fillText(`🎋 今日相蟲籤：【${Game.fortuneSlip.rank}】`, 504, 386);
+      pctx.fillStyle = "#171717"; pctx.font = "700 14px 'Noto Sans TC'";
+      pctx.fillText(Game.fortuneSlip.text, 504, 418);
+
       const img = document.getElementById("posterImg");
       if (img) img.src = pc.toDataURL("image/png");
-      document.getElementById("resultSubtitle").textContent = `總局數 ${Game.wins.p1} : ${Game.wins.p2}`;
+      document.getElementById("resultSubtitle").textContent = `戰績 ${SaveStats.data.totalWins}勝 / ${SaveStats.data.totalMatches}戰・最高連勝 ${SaveStats.data.bestStreak}`;
     }
 
     /*************************************************************************
-     * 10. UI HELPERS & EVENT LISTENERS
+     * 11. UI HELPERS & EVENT LISTENERS
      *************************************************************************/
     let toastTimer = null;
     function showToast(msg) {
@@ -3637,7 +3697,7 @@
       document.getElementById("toastContent").textContent = msg;
       box.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add("hidden"), 2600);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2500);
     }
 
     function setStatusUI(badge, text) {
@@ -3647,127 +3707,135 @@
       el.title = text;
     }
 
-    document.getElementById("btnToggleCam").addEventListener("click", async () => {
-      await SoundFX.init();
-      if (input.useWebcam) {
-        input.disableWebcam();
-        showToast("🖱️ 已切換為滑鼠／iPad 觸控模式");
+    const THEME_CYCLE = ["random", ...ARENA_THEMES.map(t => t.id)];
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      SoundFX.init();
+      const idx = (THEME_CYCLE.indexOf(Game.themeMode) + 1) % THEME_CYCLE.length;
+      Game.themeMode = THEME_CYCLE[idx];
+      const btn = document.getElementById("btnTheme");
+      if (Game.themeMode === "random") {
+        btn.textContent = "🎲 場地：隨機";
+        showToast("🎲 已設為每局隨機輪替場地！");
       } else {
-        await input.enableWebcam();
+        const th = ARENA_THEMES.find(t => t.id === Game.themeMode);
+        btn.textContent = `${th.icon} ${th.name}`;
+        Game.activeTheme = th;
+        Game.seedAmbientParticles();
+        showToast(`${th.icon} 已鎖定場地【${th.name}】：${th.desc}`);
       }
     });
 
-    document.getElementById("btnSensitivity").addEventListener("click", () => {
-      input.cycleSensitivity();
+    document.getElementById("btnToggleCam").addEventListener("click", async () => {
+      await SoundFX.init();
+      if (input.useWebcam) { input.disableWebcam(); showToast("🖱️ 已切換滑鼠／iPad 觸控"); }
+      else { await input.enableWebcam(); }
     });
+
+    document.getElementById("btnSensitivity").addEventListener("click", () => input.cycleSensitivity());
 
     document.getElementById("btnTogglePlayers").addEventListener("click", () => {
       input.is2P = !input.is2P;
-      document.getElementById("btnTogglePlayers").textContent = input.is2P ? "模式：2P 同屏" : "模式：1P vs AI";
-      showToast(input.is2P ? "👥 已切換 2P：左右半邊支援雙指／雙手同時控制" : "🤖 已切換 1P vs AI 單人模式");
-      if (Game.phase === "SELECT") {
-        Game.draftStep = "p1";
-        Game.picks = { p1: null, p2: null };
-        renderDraftUI();
-      }
+      document.getElementById("btnTogglePlayers").textContent = input.is2P ? "2P 同屏" : "1P vs AI";
+      showToast(input.is2P ? "👥 已切換 2P 雙人同屏多點觸控！" : "🤖 已切換 1P vs AI 模式");
+      if (Game.phase === "SELECT") { Game.draftStep = "p1"; Game.picks = { p1: null, p2: null }; renderDraftUI(); }
     });
 
     document.getElementById("btnToggleSound").addEventListener("click", async () => {
       await SoundFX.init();
       SoundFX.enabled = !SoundFX.enabled;
-      document.getElementById("btnToggleSound").textContent = SoundFX.enabled ? "🔊 音效" : "🔇 靜音";
+      document.getElementById("btnToggleSound").textContent = SoundFX.enabled ? "🔊" : "🔇";
     });
 
-    document.getElementById("btnShowGuide").addEventListener("click", () => {
-      document.getElementById("overlayGuide").classList.remove("hidden");
-    });
-
-    document.getElementById("btnCloseGuide").addEventListener("click", () => {
-      document.getElementById("overlayGuide").classList.add("hidden");
-    });
+    document.getElementById("btnShowGuide").addEventListener("click", () => document.getElementById("overlayGuide").classList.remove("hidden"));
+    document.getElementById("btnCloseGuide").addEventListener("click", () => document.getElementById("overlayGuide").classList.add("hidden"));
 
     document.getElementById("btnStartWebcam").addEventListener("click", async () => {
-      await SoundFX.init();
-      await input.enableWebcam();
-      Game.setPhase("SELECT");
+      await SoundFX.init(); await input.enableWebcam(); Game.setPhase("SELECT");
     });
 
     document.getElementById("btnStartMouse").addEventListener("click", async () => {
-      await SoundFX.init();
-      input.disableWebcam();
-      Game.setPhase("SELECT");
+      await SoundFX.init(); input.disableWebcam(); Game.setPhase("SELECT");
+    });
+
+    // Blind random mystery pick button!
+    document.getElementById("btnRandomPick").addEventListener("click", () => {
+      SoundFX.init();
+      SoundFX.playChirp(4200, 2);
+      const pool = CRICKET_ROSTER.filter(c => !(Game.picks.p1 && Game.picks.p1.id === c.id));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      Game.inspectedId = pick.id;
+      const randSnack = SNACKS[Math.floor(Math.random() * SNACKS.length)];
+      Game.selectedSnack = randSnack.id;
+      renderSnackBar();
+      renderDraftUI();
+      showToast(`🎲 手氣盲抽到【${pick.name.split("・")[0]}】＋ ${randSnack.emoji}${randSnack.name}！`);
     });
 
     document.getElementById("btnConfirmCricket").addEventListener("click", () => {
-      SoundFX.init();
-      SoundFX.playJawSnap();
+      SoundFX.init(); SoundFX.playJawSnap();
       const chosen = CRICKET_ROSTER.find(c => c.id === Game.inspectedId);
       if (!chosen) return;
 
       if (Game.draftStep === "p1") {
         Game.picks.p1 = chosen;
+        Game.snacks.p1 = Game.selectedSnack;
         if (input.is2P) {
           Game.draftStep = "p2";
-          const nextAvail = CRICKET_ROSTER.find(c => c.id !== chosen.id);
-          Game.inspectedId = nextAvail.id;
+          Game.selectedSnack = "none";
+          renderSnackBar();
+          Game.inspectedId = CRICKET_ROSTER.find(c => c.id !== chosen.id).id;
           renderDraftUI();
-          showToast("P1 選蟲完成！換 P2 挑選對手");
+          showToast("P1 選蟲＋餵食完成！換 P2 挑選");
         } else {
           const malePool = CRICKET_ROSTER.filter(c => c.id !== chosen.id && !c.isFemale);
           Game.picks.p2 = malePool[Math.floor(Math.random() * malePool.length)];
+          Game.snacks.p2 = SNACKS[Math.floor(Math.random() * SNACKS.length)].id;
           Game.setPhase("WEIGH_IN");
         }
       } else {
         Game.picks.p2 = chosen;
+        Game.snacks.p2 = Game.selectedSnack;
         Game.setPhase("WEIGH_IN");
       }
     });
 
+    document.getElementById("btnCheer").addEventListener("click", () => Game.triggerCheer());
+    document.getElementById("btnGong").addEventListener("click", () => Game.triggerGong());
+
     document.getElementById("btnPhaseAction").addEventListener("click", () => {
       SoundFX.init();
-      if (Game.phase === "WALK") {
-        Game.setPhase("TEASE");
-      } else if (Game.phase === "TEASE") {
-        Game.setPhase("GATE_PULL");
-      } else if (Game.phase === "GATE_PULL") {
-        Game.gateAutoCompleting = true;
-        SoundFX.playGatePull(true);
-      }
+      if (Game.phase === "WALK") Game.setPhase("TEASE");
+      else if (Game.phase === "TEASE") Game.setPhase("GATE_PULL");
+      else if (Game.phase === "GATE_PULL") { Game.gateAutoCompleting = true; SoundFX.playGatePull(true); }
     });
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space" && Game.phase === "GATE_PULL") {
-        e.preventDefault();
-        SoundFX.init();
-        Game.gateAutoCompleting = true;
-        SoundFX.playGatePull(true);
+        e.preventDefault(); SoundFX.init(); Game.gateAutoCompleting = true; SoundFX.playGatePull(true);
       } else if (e.code === "Enter" && Game.phase === "SELECT") {
         const btn = document.getElementById("btnConfirmCricket");
         if (btn && !btn.disabled) btn.click();
+      } else if ((e.key === "g" || e.key === "G") && ["WALK", "TEASE", "FIGHT", "ROUND_END"].includes(Game.phase)) {
+        Game.triggerGong();
+      } else if ((e.key === "c" || e.key === "C") && ["WALK", "TEASE", "FIGHT"].includes(Game.phase)) {
+        Game.triggerCheer();
       }
     });
 
-    document.getElementById("btnRestart").addEventListener("click", () => {
-      Game.setPhase("MENU");
-    });
-
-    document.getElementById("btnRematch").addEventListener("click", () => {
-      Game.setPhase("SELECT");
-    });
+    document.getElementById("btnRestart").addEventListener("click", () => Game.setPhase("MENU"));
+    document.getElementById("btnRematch").addEventListener("click", () => Game.setPhase("SELECT"));
 
     document.getElementById("btnDownloadPoster").addEventListener("click", () => {
       const pc = document.getElementById("posterCanvas");
       const link = document.createElement("a");
-      link.download = `江湖蟀王戰報_${Date.now()}.png`;
+      link.download = `江湖蟀王_歡樂加料版_${Date.now()}.png`;
       link.href = pc.toDataURL("image/png");
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
       showToast("📸 已觸發下載（iPad 也可長按上方圖片儲存！）");
     });
 
     /*************************************************************************
-     * 11. MAIN ANIMATION LOOP & VIEWPORT OBSERVERS
+     * 12. MAIN ANIMATION LOOP & VIEWPORT OBSERVERS
      *************************************************************************/
     let lastTime = 0;
     function gameLoop(timestamp) {
@@ -3777,43 +3845,35 @@
       Game.update(dt);
       Game.render();
 
-      if (Game.phase === "MENU") {
-        renderMenuShowcase();
-      } else if (Game.phase === "SELECT") {
+      if (Game.phase === "MENU") renderMenuShowcase();
+      else if (Game.phase === "SELECT") {
         const cur = CRICKET_ROSTER.find(x => x.id === (Game.hoveredId || Game.inspectedId));
         if (cur) renderLoupeFrame(cur);
       }
-
       requestAnimationFrame(gameLoop);
     }
 
     function bootGame() {
-      if (window.__cricketGameIpadBooted) return;
-      window.__cricketGameIpadBooted = true;
-
+      if (window.__cricketFunDeluxeBooted) return;
+      window.__cricketFunDeluxeBooted = true;
+      SaveStats.load();
+      Game.seedAmbientParticles();
       fitArena();
       window.addEventListener("resize", fitArena);
       window.addEventListener("orientationchange", () => setTimeout(fitArena, 120));
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", fitArena);
-      }
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", fitArena);
       if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(fitArena);
         const slot = document.getElementById("stageSlot");
-        if (slot) ro.observe(slot);
+        if (slot) new ResizeObserver(fitArena).observe(slot);
       }
-
       Game.setPhase("MENU");
       renderMenuShowcase();
       lastTime = performance.now();
       requestAnimationFrame(gameLoop);
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bootGame);
-    } else {
-      bootGame();
-    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootGame);
+    else bootGame();
   </script>
 </body>
 </html>
